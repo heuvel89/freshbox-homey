@@ -910,12 +910,16 @@
       },
       "pair": [
         {
-          "id": "intro"
+          "id": "intro",
+          "navigation": {
+            "next": "login"
+          }
         },
         {
           "id": "login",
           "navigation": {
-            "prev": "intro"
+            "prev": "intro",
+            "next": "list_devices"
           }
         },
         {

@@ -113,7 +113,7 @@
     try {
       const mode = await Homey.emit('token_login', { code: $('code').value, country: $('web-country').value });
       if (mode === 'repair') Homey.done();
-      else Homey.showView('list_devices');
+      else Homey.nextView();
     } catch (e) {
       showError(e);
     } finally {
@@ -129,7 +129,7 @@
     try {
       const mode = await Homey.emit('password_login', { email: $('pw-email').value, password: $('pw-pass').value, country: $('pw-country').value });
       if (mode === 'repair') Homey.done();
-      else Homey.showView('list_devices');
+      else Homey.nextView();
     } catch (e) {
       showError(e);
     } finally {
@@ -163,7 +163,7 @@
     try {
       const mode = await Homey.emit('finish_login', { link: $('link').value });
       if (mode === 'repair') Homey.done();
-      else Homey.showView('list_devices');
+      else Homey.nextView();
     } catch (e) {
       showError(e);
     } finally {
