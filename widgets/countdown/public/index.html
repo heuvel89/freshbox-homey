@@ -109,7 +109,7 @@
     if (!b) return `<div class="t lime"><div class="lab">Aftellen</div><div class="msg">Geen box gepland</div></div>`;
     const n = b.daysUntil;
     const big = n === 0 ? 'Vandaag!' : n;
-    const text = n === 0 ? (d.slotText ? `tussen ${esc(d.slotText)}` : 'je box komt vandaag') : n === 1 ? 'dag tot je box' : 'dagen tot je box';
+    const text = n === 0 ? (d.eta ? `verwacht om ${esc(d.eta)}` : d.slotText ? `tussen ${esc(d.slotText)}` : 'je box komt vandaag') : n === 1 ? 'dag tot je box' : 'dagen tot je box';
     return `<div class="t lime"><div class="lab">Aftellen<span class="pill dark">${esc(b.label)}</span></div>
       <div style="font-size:${n === 0 ? 40 : 64}px;font-weight:800;line-height:1;margin-top:auto">${big}</div>
       <div style="font-size:15px;font-weight:700">${text}</div></div>`;

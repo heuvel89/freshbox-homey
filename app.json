@@ -72,6 +72,17 @@
       },
       "decimals": 0
     },
+    "fb_eta": {
+      "type": "string",
+      "title": {
+        "en": "Expected",
+        "nl": "Verwacht"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/clock.svg"
+    },
     "fb_next_delivery": {
       "type": "string",
       "title": {
@@ -264,6 +275,53 @@
               "nl": "Tijdvak"
             },
             "example": "14:00 – 18:00"
+          }
+        ]
+      },
+      {
+        "id": "arrives_in",
+        "title": {
+          "en": "Box arrives in … minutes",
+          "nl": "Box komt over … minuten"
+        },
+        "titleFormatted": {
+          "en": "Box arrives in [[minutes]] minutes",
+          "nl": "Box komt over [[minutes]] minuten"
+        },
+        "hint": {
+          "en": "Uses the expected time from HelloFresh's tracking page (Netherlands). Can shift during the day.",
+          "nl": "Gebruikt de verwachte tijd van de volgpagina van HelloFresh (Nederland). Kan gedurende de dag nog verschuiven."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=freshbox"
+          },
+          {
+            "type": "number",
+            "name": "minutes",
+            "title": {
+              "en": "Minutes",
+              "nl": "Minuten"
+            },
+            "min": 0,
+            "max": 180,
+            "placeholder": {
+              "en": "30",
+              "nl": "30"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "eta",
+            "type": "string",
+            "title": {
+              "en": "Expected time",
+              "nl": "Verwachte tijd"
+            },
+            "example": "18:35"
           }
         ]
       },
@@ -868,6 +926,7 @@
         "fb_status",
         "fb_next_delivery",
         "fb_time_slot",
+        "fb_eta",
         "fb_days_until",
         "fb_next_week",
         "fb_recipes",

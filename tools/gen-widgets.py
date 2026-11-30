@@ -118,7 +118,9 @@ WIDGETS = {
     if (!w) return `<div class="t g"><div class="lab">Deze week</div><div class="msg">Deze week geen box</div></div>`;
     if (w.skipped) return `<div class="t mint"><div class="lab">Deze week · week ${esc(w.weekNo)}<span class="pill redc">Overgeslagen</span></div>
       <div class="big">${esc(w.long || w.label)}</div><div class="sub">Geen box deze week.</div></div>`;
-    const slot = box.slot ? (box.slot.to ? `${box.slot.from} – ${box.slot.to}` : `vanaf ${box.slot.from}`) : 'Tijdvak nog onbekend';
+    const isNext = d.nextBox && d.nextBox.week === box.week;
+    const slotTxt = box.slot ? (box.slot.to ? `${box.slot.from} – ${box.slot.to}` : `vanaf ${box.slot.from}`) : '';
+    const slot = isNext && d.eta ? `Verwacht om ${d.eta}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}` : (slotTxt || 'Tijdvak nog onbekend');
     const rows = (box.recipes || []).map((r, i) => `<div style="display:flex;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:14px;padding:7px">
         ${thumb(r, i, 42)}<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.quantity > 1 ? `${r.quantity}× ` : ''}${esc(r.name)}</div>
         <div style="font-size:12px;opacity:.7">${esc(mins(r))}</div></div></div>`).join('');
@@ -164,10 +166,13 @@ WIDGETS = {
     };
     const line = (i) => `<div style="flex:1;height:4px;border-radius:2px;margin-bottom:22px;background:${i < idx ? 'var(--g)' : '#D9DED6'}"></div>`;
     const when = b.date === d.today ? 'Vandaag' : (b.daysUntil === 1 ? 'Morgen' : esc(b.label));
-    const slot = d.slotText ? `tussen <b>${esc(d.slotText)}</b>` : 'tijdvak nog onbekend';
+    let info;
+    if (d.state === 'delivered') info = `Bezorgd${d.liveAt ? ` om <b>${esc(d.liveAt)}</b>` : ''}`;
+    else if (d.eta) info = `${when} verwacht om <b>${esc(d.eta)}</b>${d.stops != null && d.state === 'on_the_way' ? ` · nog ${esc(d.stops)} ${d.stops === 1 ? 'stop' : 'stops'}` : ''}`;
+    else info = `${when} ${d.slotText ? `tussen <b>${esc(d.slotText)}</b>` : '· tijd nog onbekend'}`;
     return `<div class="t white"><div class="lab">Levertijd live<span class="pill mint">${esc(d.stateText)}</span></div>
       <div style="display:flex;align-items:center;margin-top:4px">${step(0, 'Gepland')}${line(0)}${step(1, 'Onderweg')}${line(1)}${step(2, 'Bezorgd')}</div>
-      <div class="sub">${when} ${slot}${d.liveAt && d.state !== 'scheduled' && d.state !== 'today' ? ` · sinds ${esc(d.liveAt)}` : ''}</div></div>`;
+      <div class="sub">${info}</div></div>`;
   }"""),
 
   'countdown': dict(
@@ -178,7 +183,7 @@ WIDGETS = {
     if (!b) return `<div class="t lime"><div class="lab">Aftellen</div><div class="msg">Geen box gepland</div></div>`;
     const n = b.daysUntil;
     const big = n === 0 ? 'Vandaag!' : n;
-    const text = n === 0 ? (d.slotText ? `tussen ${esc(d.slotText)}` : 'je box komt vandaag') : n === 1 ? 'dag tot je box' : 'dagen tot je box';
+    const text = n === 0 ? (d.eta ? `verwacht om ${esc(d.eta)}` : d.slotText ? `tussen ${esc(d.slotText)}` : 'je box komt vandaag') : n === 1 ? 'dag tot je box' : 'dagen tot je box';
     return `<div class="t lime"><div class="lab">Aftellen<span class="pill dark">${esc(b.label)}</span></div>
       <div style="font-size:${n === 0 ? 40 : 64}px;font-weight:800;line-height:1;margin-top:auto">${big}</div>
       <div style="font-size:15px;font-weight:700">${text}</div></div>`;
@@ -247,7 +252,7 @@ WIDGETS = {
     let text = 'Geen box gepland';
     if (b) {
       const when = b.date === d.today ? 'vandaag' : b.daysUntil === 1 ? 'morgen' : b.label;
-      text = [when, d.slotText, b.recipes && b.recipes.length ? `${b.recipes.length} recepten` : ''].filter(Boolean).join(' · ');
+      text = [when, d.eta && b.date === d.today ? `ca. ${d.eta}` : d.slotText, b.recipes && b.recipes.length ? `${b.recipes.length} recepten` : ''].filter(Boolean).join(' · ');
     }
     const dot = d.outsideSince ? 'var(--coral)' : d.state === 'on_the_way' ? 'var(--sun)' : 'var(--lime)';
     const extra = d.outsideSince ? ` · buiten sinds ${esc(d.outsideSince)}` : (d.state === 'on_the_way' || d.state === 'delivered' ? ` · ${esc(d.stateText.toLowerCase())}` : '');

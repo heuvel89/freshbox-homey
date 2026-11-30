@@ -118,10 +118,13 @@
     };
     const line = (i) => `<div style="flex:1;height:4px;border-radius:2px;margin-bottom:22px;background:${i < idx ? 'var(--g)' : '#D9DED6'}"></div>`;
     const when = b.date === d.today ? 'Vandaag' : (b.daysUntil === 1 ? 'Morgen' : esc(b.label));
-    const slot = d.slotText ? `tussen <b>${esc(d.slotText)}</b>` : 'tijdvak nog onbekend';
+    let info;
+    if (d.state === 'delivered') info = `Bezorgd${d.liveAt ? ` om <b>${esc(d.liveAt)}</b>` : ''}`;
+    else if (d.eta) info = `${when} verwacht om <b>${esc(d.eta)}</b>${d.stops != null && d.state === 'on_the_way' ? ` · nog ${esc(d.stops)} ${d.stops === 1 ? 'stop' : 'stops'}` : ''}`;
+    else info = `${when} ${d.slotText ? `tussen <b>${esc(d.slotText)}</b>` : '· tijd nog onbekend'}`;
     return `<div class="t white"><div class="lab">Levertijd live<span class="pill mint">${esc(d.stateText)}</span></div>
       <div style="display:flex;align-items:center;margin-top:4px">${step(0, 'Gepland')}${line(0)}${step(1, 'Onderweg')}${line(1)}${step(2, 'Bezorgd')}</div>
-      <div class="sub">${when} ${slot}${d.liveAt && d.state !== 'scheduled' && d.state !== 'today' ? ` · sinds ${esc(d.liveAt)}` : ''}</div></div>`;
+      <div class="sub">${info}</div></div>`;
   }
 </script>
 </body>

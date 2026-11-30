@@ -119,6 +119,48 @@
       ]
     },
     {
+      "id": "arrives_in",
+      "title": {
+        "en": "Box arrives in … minutes",
+        "nl": "Box komt over … minuten"
+      },
+      "titleFormatted": {
+        "en": "Box arrives in [[minutes]] minutes",
+        "nl": "Box komt over [[minutes]] minuten"
+      },
+      "hint": {
+        "en": "Uses the expected time from HelloFresh's tracking page (Netherlands). Can shift during the day.",
+        "nl": "Gebruikt de verwachte tijd van de volgpagina van HelloFresh (Nederland). Kan gedurende de dag nog verschuiven."
+      },
+      "args": [
+        {
+          "type": "number",
+          "name": "minutes",
+          "title": {
+            "en": "Minutes",
+            "nl": "Minuten"
+          },
+          "min": 0,
+          "max": 180,
+          "placeholder": {
+            "en": "30",
+            "nl": "30"
+          }
+        }
+      ],
+      "tokens": [
+        {
+          "name": "eta",
+          "type": "string",
+          "title": {
+            "en": "Expected time",
+            "nl": "Verwachte tijd"
+          },
+          "example": "18:35"
+        }
+      ]
+    },
+    {
       "id": "on_the_way",
       "title": {
         "en": "Box is on its way",

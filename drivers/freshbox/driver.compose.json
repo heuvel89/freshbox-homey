@@ -8,6 +8,7 @@
     "fb_status",
     "fb_next_delivery",
     "fb_time_slot",
+    "fb_eta",
     "fb_days_until",
     "fb_next_week",
     "fb_recipes",

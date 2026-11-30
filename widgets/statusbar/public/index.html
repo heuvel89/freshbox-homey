@@ -109,7 +109,7 @@
     let text = 'Geen box gepland';
     if (b) {
       const when = b.date === d.today ? 'vandaag' : b.daysUntil === 1 ? 'morgen' : b.label;
-      text = [when, d.slotText, b.recipes && b.recipes.length ? `${b.recipes.length} recepten` : ''].filter(Boolean).join(' · ');
+      text = [when, d.eta && b.date === d.today ? `ca. ${d.eta}` : d.slotText, b.recipes && b.recipes.length ? `${b.recipes.length} recepten` : ''].filter(Boolean).join(' · ');
     }
     const dot = d.outsideSince ? 'var(--coral)' : d.state === 'on_the_way' ? 'var(--sun)' : 'var(--lime)';
     const extra = d.outsideSince ? ` · buiten sinds ${esc(d.outsideSince)}` : (d.state === 'on_the_way' || d.state === 'delivered' ? ` · ${esc(d.stateText.toLowerCase())}` : '');

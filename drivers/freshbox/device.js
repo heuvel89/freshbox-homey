@@ -2,6 +2,7 @@
 
 const Homey = require('homey');
 const { HelloFreshApi } = require('../../lib/HelloFreshApi');
+const { getTracey } = require('../../lib/tracey');
 const {
   parseDeliveries, parseMenu, parseRecipe, pantryList,
 } = require('../../lib/model');
@@ -27,7 +28,7 @@ class FreshBoxDevice extends Homey.Device {
     this.summary = this.getStoreValue('summary') || null;
     this._makeApi();
 
-    for (const cap of ['button.refresh', 'button.box_inside']) {
+    for (const cap of ['fb_eta', 'button.refresh', 'button.box_inside']) {
       if (!this.hasCapability(cap)) await this.addCapability(cap).catch(this.error);
     }
     this.registerCapabilityListener('button.refresh', () => this.poll(true));
@@ -111,7 +112,9 @@ class FreshBoxDevice extends Homey.Device {
   _schedule() {
     const s = this.summary;
     const deliveryDay = s && s.nextBox && s.nextBox.date === this._today();
-    const minutes = deliveryDay ? (this.getSetting('poll_day') || 15) : (this.getSetting('poll_normal') || 60);
+    let minutes = deliveryDay ? (this.getSetting('poll_day') || 15) : (this.getSetting('poll_normal') || 60);
+    // Box onderweg: vaker kijken, zodat de verwachte tijd en "bezorgd" snel kloppen
+    if (deliveryDay && this._live().state === 'on_the_way') minutes = Math.min(minutes, 5);
     this.pollTimer = this.homey.setTimeout(() => this.poll().catch(this.error), Math.max(5, minutes) * 60 * 1000);
   }
 
@@ -215,10 +218,22 @@ class FreshBoxDevice extends Homey.Device {
     const nextBox = decorate(nextBoxWeek);
     if (nextBox) nextBox.daysUntil = daysBetween(today, nextBox.date);
 
-    // Live status uit de API overnemen (als HelloFresh die geeft)
-    if (nextBoxWeek && nextBoxWeek.date === today) {
-      if (nextBoxWeek.delivered && this._live().state !== 'delivered') await this.setLiveState('delivered', 'api');
-      else if (nextBoxWeek.onTheWay && !this._live().state) await this.setLiveState('on_the_way', 'api');
+    // Live volgen op de bezorgdag (hftrack.nl), als de week een volglink heeft
+    let tracey = null;
+    if (nextBoxWeek && nextBoxWeek.date === today && nextBoxWeek.trackingLink) {
+      tracey = await getTracey(nextBoxWeek.trackingLink, tz).catch((err) => {
+        this.error('Live volgen mislukt:', err.message);
+        return null;
+      });
+    }
+    if (nextBox) {
+      const moving = nextBoxWeek.onTheWay || nextBoxWeek.delivered;
+      nextBox.live = {
+        phase: tracey ? tracey.phase : null,
+        eta: (tracey && tracey.eta) || (moving ? nextBoxWeek.trackingEta : null),
+        stops: tracey ? tracey.stops : null,
+        deliveredAt: tracey ? tracey.deliveredAt : null,
+      };
     }
 
     this.summary = {
@@ -239,6 +254,15 @@ class FreshBoxDevice extends Homey.Device {
     };
     await this.setStoreValue('summary', this.summary).catch(this.error);
     await this.setAvailable().catch(this.error);
+
+    // Live status overnemen van HelloFresh (week) en de volgpagina
+    if (nextBoxWeek && nextBoxWeek.date === today) {
+      const liveState = this._live().state;
+      const delivered = nextBoxWeek.delivered || (tracey && tracey.state === 'delivered');
+      const onTheWay = nextBoxWeek.onTheWay || (tracey && tracey.state === 'on_the_way');
+      if (delivered && liveState !== 'delivered') await this.setLiveState('delivered', 'api');
+      else if (onTheWay && !delivered && !liveState) await this.setLiveState('on_the_way', 'api');
+    }
     await this._applyCapabilities();
     await this._compare(prev, this.summary);
     this.homey.api.realtime('update', {}).catch(() => {});
@@ -301,6 +325,12 @@ class FreshBoxDevice extends Homey.Device {
     return box.slot.to ? `${box.slot.from} – ${box.slot.to}` : `vanaf ${box.slot.from}`;
   }
 
+  /** Verwachte aankomsttijd op de bezorgdag, als HelloFresh die geeft */
+  _eta(box = this.summary && this.summary.nextBox) {
+    if (!box || box.date !== this._today() || !box.live) return null;
+    return box.live.eta || null;
+  }
+
   async setLiveState(state, source = 'flow') {
     const s = this.summary;
     const box = s && s.nextBox;
@@ -349,6 +379,8 @@ class FreshBoxDevice extends Homey.Device {
     await set('fb_status', this._stateText(s));
     await set('fb_next_delivery', box ? box.long : '–');
     await set('fb_time_slot', box ? (this._slotText(box) || 'onbekend') : '–');
+    const eta = this._eta(box);
+    await set('fb_eta', eta ? `ca. ${eta}` : (box && box.date === this._today() ? 'nog niet bekend' : '–'));
     await set('fb_days_until', box ? box.daysUntil : null);
     const nw = s.nextWeek;
     await set('fb_next_week', nw ? (nw.skipped ? 'Overgeslagen' : `Actief · ${nw.label}`) : '–');
@@ -393,6 +425,18 @@ class FreshBoxDevice extends Homey.Device {
         const [h, m] = box.slot.from.split(':').map(Number);
         const left = h * 60 + m - minutes;
         if (left >= 0 && left <= 360) this._trigger('slot_starts_in', { slot }, { minutes: left });
+      }
+    }
+
+    // Box komt over x minuten (verwachte tijd van de volgpagina)
+    const eta = this._eta(box);
+    if (eta) {
+      const [eh, em] = eta.split(':').map(Number);
+      const left = eh * 60 + em - minutes;
+      const mark = `${box.week}:${left}`;
+      if (left >= 0 && left <= 180 && !(this._etaMarks || (this._etaMarks = new Set())).has(mark)) {
+        this._etaMarks.add(mark);
+        this._trigger('arrives_in', { eta }, { minutes: left });
       }
     }
 
@@ -482,6 +526,8 @@ class FreshBoxDevice extends Homey.Device {
       state: key,
       stateText: STATE_TEXT[key],
       slotText: this._slotText(s.nextBox),
+      eta: this._eta(s.nextBox),
+      stops: s.nextBox && s.nextBox.live && this._eta(s.nextBox) ? s.nextBox.live.stops : null,
       liveAt: live.at ? localTime(new Date(live.at), this.tz) : null,
       outsideSince: this.isBoxOutside() ? localTime(new Date(live.outsideSince), this.tz) : null,
       withinSlot: this.isWithinSlot(),
