@@ -94,8 +94,10 @@ class FreshBoxDevice extends Homey.Device {
     if (this.pollTimer) this.homey.clearTimeout(this.pollTimer);
     this._polling = this._doPoll()
       .catch(async (err) => {
-        this.error('Bijwerken mislukt:', err.message);
+        this.error('Bijwerken mislukt:', err.message, err.detail || '');
         if (err.auth) await this.setUnavailable(this.homey.__('device.login_failed')).catch(this.error);
+        this.lastError = { at: new Date().toISOString(), message: err.message, detail: err.detail || null };
+        this.setStoreValue('lastError', this.lastError).catch(this.error);
         if (this.summary) {
           this.summary.error = err.message;
           this.homey.api.realtime('update', {}).catch(() => {});
@@ -171,6 +173,7 @@ class FreshBoxDevice extends Homey.Device {
     const current = isoWeekOf(today);
     const raw = await this.api.getDeliveries(shiftWeek(current, -2), shiftWeek(current, 5));
     this.lastRaw = raw;
+    this.setStoreValue('lastRaw', raw).catch(this.error);
     const weeks = parseDeliveries(raw, tz).sort((a, b) => (a.week < b.week ? -1 : 1));
     const info = await this._info();
 
@@ -539,6 +542,7 @@ class FreshBoxDevice extends Homey.Device {
   /** Voor de instellingenpagina: ruwe gegevens zonder persoonlijke velden */
   async diagnose() {
     if (!this.lastRaw) await this.poll(true).catch(() => {});
+    const raw = this.lastRaw || this.getStoreValue('lastRaw');
     const strip = (v, depth = 0) => {
       if (Array.isArray(v)) return v.slice(0, 8).map((x) => strip(x, depth + 1));
       if (v && typeof v === 'object') {
@@ -557,7 +561,9 @@ class FreshBoxDevice extends Homey.Device {
       updated: this.summary && this.summary.updated,
       error: this.summary && this.summary.error,
       country: this.api.country,
-      deliveries: strip(this.lastRaw),
+      lastError: this.lastError || this.getStoreValue('lastError') || null,
+      lastAuthError: this.api.lastAuthError || null,
+      deliveries: strip(raw),
       parsed: this.summary && this.summary.weeks,
       nextBox: this.summary && this.summary.nextBox && {
         week: this.summary.nextBox.week, date: this.summary.nextBox.date, slot: this.summary.nextBox.slot, status: this.summary.nextBox.status,

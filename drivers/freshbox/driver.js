@@ -62,7 +62,18 @@ class FreshBoxDriver extends Homey.Driver {
     // Inloggen met de code van de HelloFresh-website (als inloggen vanaf Homey geblokkeerd wordt)
     session.setHandler('token_login', async ({ code, country }) => {
       const tokenApi = new HelloFreshApi({ country, log: this.log.bind(this) });
-      const tokens = tokenApi.useWebsiteCode(code);
+      tokenApi.useWebsiteCode(code);
+      // Meteen een eigen sleutel ophalen. Een verversingssleutel werkt maar één keer: zo zitten
+      // Safari en Homey elkaar niet in de weg (Safari vraagt dan zelf om opnieuw in te loggen).
+      if (tokenApi.refreshToken) {
+        try {
+          await tokenApi.refresh();
+        } catch (err) {
+          this.error('Verversen na plakken mislukt', err.detail || err.message);
+          if (err.auth) throw new Error('Deze code is al gebruikt of verlopen. Open hellofresh.nl opnieuw in Safari, tik op de bladwijzer en plak de nieuwe code.');
+          throw err;
+        }
+      }
       let info = {};
       try {
         info = await tokenApi.getCustomerInfo() || {};
@@ -71,7 +82,7 @@ class FreshBoxDriver extends Homey.Driver {
         this.error('Klantgegevens ophalen mislukt', err.message);
       }
       const email = info.email || info.username || '';
-      return onDone({ tokens: { accessToken: tokenApi.accessToken, refreshToken: tokenApi.refreshToken || tokens.refreshToken }, info, pending: { email, country: tokenApi.country } });
+      return onDone({ tokens: { accessToken: tokenApi.accessToken, refreshToken: tokenApi.refreshToken }, info, pending: { email, country: tokenApi.country } });
     });
 
     session.setHandler('finish_login', async ({ link }) => {
