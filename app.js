@@ -64,6 +64,10 @@ class FreshBoxApp extends Homey.App {
     return added;
   }
 
+  async onUninit() {
+    require('./lib/http').stop();
+  }
+
   async apiDiagnose() {
     const box = this.getBox();
     if (!box) return { error: 'Nog geen HelloFresh-account gekoppeld' };
