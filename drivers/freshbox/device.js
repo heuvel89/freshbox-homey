@@ -3,6 +3,7 @@
 const Homey = require('homey');
 const { HelloFreshApi } = require('../../lib/HelloFreshApi');
 const { getTracey } = require('../../lib/tracey');
+const { transportInfo } = require('../../lib/http');
 const {
   parseDeliveries, parseMenu, parseRecipe, pantryList,
 } = require('../../lib/model');
@@ -561,6 +562,7 @@ class FreshBoxDevice extends Homey.Device {
       updated: this.summary && this.summary.updated,
       error: this.summary && this.summary.error,
       country: this.api.country,
+      connection: transportInfo(),
       lastError: this.lastError || this.getStoreValue('lastError') || null,
       lastAuthError: this.api.lastAuthError || null,
       deliveries: strip(raw),

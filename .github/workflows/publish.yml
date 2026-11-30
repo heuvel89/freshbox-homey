@@ -25,6 +25,26 @@ jobs:
           jq -n --arg v "$VERSION" --arg c "${{ github.event.inputs.changelog }}" '{($v): {en: $c, nl: $c}}' > .homeychangelog.json
           echo "Versie $VERSION"
 
+      # Chrome-verbinding (impit) voor HelloFresh, met de versies voor Homey Pro (Linux arm64).
+      # Wordt niet in GitHub bewaard maar bij elke publicatie opgehaald.
+      - name: Chrome-verbinding (impit) toevoegen
+        run: |
+          set -e
+          V=0.14.9
+          DEST="$GITHUB_WORKSPACE/lib/vendor/impit"
+          mkdir -p /tmp/impit "$DEST"
+          cd /tmp/impit
+          npm pack impit@$V impit-linux-arm64-gnu@$V impit-linux-arm64-musl@$V
+          for f in *.tgz; do mkdir -p "x-${f%.tgz}"; tar -xzf "$f" -C "x-${f%.tgz}"; done
+          cp -R "x-impit-$V/package/." "$DEST/"
+          cp x-impit-linux-arm64-gnu-$V/package/*.node "$DEST/"
+          cp x-impit-linux-arm64-musl-$V/package/*.node "$DEST/"
+          cd "$DEST"
+          DEPS=$(node -p "Object.keys(require('./package.json').dependencies||{}).join(' ')")
+          if [ -n "$DEPS" ]; then echo "Afhankelijkheden: $DEPS"; npm install --omit=dev --omit=optional --ignore-scripts --no-package-lock --no-save; fi
+          ls -la "$DEST"
+          du -sh "$DEST"
+
       - name: App controleren
         uses: athombv/github-action-homey-app-validate@master
         with:
