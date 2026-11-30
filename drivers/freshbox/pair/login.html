@@ -86,88 +86,90 @@
 </div>
 
 <script>
-  const $ = (id) => document.getElementById(id);
-  const showError = (e) => { $('err').textContent = (e && e.message) || String(e); $('err').style.display = 'block'; };
-  const clearError = () => { $('err').style.display = 'none'; };
+(function () {
+  const fbEl = (id) => document.getElementById(id);
+  const showError = (e) => { fbEl('err').textContent = (e && e.message) || String(e); fbEl('err').style.display = 'block'; };
+  const clearError = () => { fbEl('err').style.display = 'none'; };
 
-  const show = (id) => ['step0', 'stepweb', 'step1', 'step2'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+  const show = (id) => ['step0', 'stepweb', 'step1', 'step2'].forEach((s) => fbEl(s).classList.toggle('hidden', s !== id));
   const BOOKMARK = "javascript:(function(){var v=null;try{v=localStorage.getItem('apiV2Auth')}catch(e){}if(!v){var m=document.cookie.match(/(?:^|; )apiV2Auth=([^;]*)/);v=m&&decodeURIComponent(m[1])}if(!v){alert('Geen FreshBox-code gevonden. Log eerst in op hellofresh.nl en probeer het opnieuw.');return}var done=function(){alert('FreshBox-code gekopieerd. Plak hem in Homey.')};var show=function(){prompt('Kopieer deze FreshBox-code:',v)};try{navigator.clipboard.writeText(v).then(done,show)}catch(e){show()}})();";
-  $('useweb').addEventListener('click', () => { clearError(); show('stepweb'); });
-  $('back0').addEventListener('click', () => { clearError(); show('step0'); });
-  $('copybm').addEventListener('click', async () => {
-    const box = $('bm');
+  fbEl('useweb').addEventListener('click', () => { clearError(); show('stepweb'); });
+  fbEl('back0').addEventListener('click', () => { clearError(); show('step0'); });
+  fbEl('copybm').addEventListener('click', async () => {
+    const box = fbEl('bm');
     box.value = BOOKMARK;
     try {
       await navigator.clipboard.writeText(BOOKMARK);
-      $('copybm').textContent = 'Gekopieerd ✓';
+      fbEl('copybm').textContent = 'Gekopieerd ✓';
     } catch (e) {
       box.classList.remove('hidden');
       box.focus();
       box.select();
-      $('copybm').textContent = 'Selecteer en kopieer de tekst hieronder';
+      fbEl('copybm').textContent = 'Selecteer en kopieer de tekst hieronder';
     }
   });
-  $('weblogin').addEventListener('click', async () => {
+  fbEl('weblogin').addEventListener('click', async () => {
     clearError();
-    $('weblogin').disabled = true;
+    fbEl('weblogin').disabled = true;
     try {
-      const mode = await Homey.emit('token_login', { code: $('code').value, country: $('web-country').value });
+      const mode = await Homey.emit('token_login', { code: fbEl('code').value, country: fbEl('web-country').value });
       if (mode === 'repair') Homey.done();
       else Homey.nextView();
     } catch (e) {
       showError(e);
     } finally {
-      $('weblogin').disabled = false;
+      fbEl('weblogin').disabled = false;
     }
   });
-  $('uselink').addEventListener('click', () => { clearError(); $('email').value = $('pw-email').value; show('step1'); });
-  $('usepw').addEventListener('click', () => { clearError(); show('step0'); });
+  fbEl('uselink').addEventListener('click', () => { clearError(); fbEl('email').value = fbEl('pw-email').value; show('step1'); });
+  fbEl('usepw').addEventListener('click', () => { clearError(); show('step0'); });
 
-  $('pwlogin').addEventListener('click', async () => {
+  fbEl('pwlogin').addEventListener('click', async () => {
     clearError();
-    $('pwlogin').disabled = true;
+    fbEl('pwlogin').disabled = true;
     try {
-      const mode = await Homey.emit('password_login', { email: $('pw-email').value, password: $('pw-pass').value, country: $('pw-country').value });
+      const mode = await Homey.emit('password_login', { email: fbEl('pw-email').value, password: fbEl('pw-pass').value, country: fbEl('pw-country').value });
       if (mode === 'repair') Homey.done();
       else Homey.nextView();
     } catch (e) {
       showError(e);
     } finally {
-      $('pwlogin').disabled = false;
+      fbEl('pwlogin').disabled = false;
     }
   });
 
-  $('send').addEventListener('click', async () => {
+  fbEl('send').addEventListener('click', async () => {
     clearError();
-    $('send').disabled = true;
+    fbEl('send').disabled = true;
     try {
-      await Homey.emit('start_login', { email: $('email').value, country: $('country').value });
-      $('step1').classList.add('hidden');
-      $('step2').classList.remove('hidden');
+      await Homey.emit('start_login', { email: fbEl('email').value, country: fbEl('country').value });
+      fbEl('step1').classList.add('hidden');
+      fbEl('step2').classList.remove('hidden');
     } catch (e) {
       showError(e);
     } finally {
-      $('send').disabled = false;
+      fbEl('send').disabled = false;
     }
   });
 
-  $('again').addEventListener('click', () => {
+  fbEl('again').addEventListener('click', () => {
     clearError();
-    $('step2').classList.add('hidden');
-    $('step1').classList.remove('hidden');
+    fbEl('step2').classList.add('hidden');
+    fbEl('step1').classList.remove('hidden');
   });
 
-  $('finish').addEventListener('click', async () => {
+  fbEl('finish').addEventListener('click', async () => {
     clearError();
-    $('finish').disabled = true;
+    fbEl('finish').disabled = true;
     try {
-      const mode = await Homey.emit('finish_login', { link: $('link').value });
+      const mode = await Homey.emit('finish_login', { link: fbEl('link').value });
       if (mode === 'repair') Homey.done();
       else Homey.nextView();
     } catch (e) {
       showError(e);
     } finally {
-      $('finish').disabled = false;
+      fbEl('finish').disabled = false;
     }
   });
+})();
 </script>
