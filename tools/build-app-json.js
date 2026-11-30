@@ -9,6 +9,15 @@ const root = path.join(__dirname, '..');
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
 const app = read('.homeycompose/app.json');
 
+// Herstellen gebruikt hetzelfde inlogscherm; Homey zoekt dat in drivers/<id>/repair/
+for (const id of fs.readdirSync(path.join(root, 'drivers'))) {
+  const pairLogin = path.join(root, 'drivers', id, 'pair', 'login.html');
+  if (fs.existsSync(pairLogin)) {
+    fs.mkdirSync(path.join(root, 'drivers', id, 'repair'), { recursive: true });
+    fs.copyFileSync(pairLogin, path.join(root, 'drivers', id, 'repair', 'login.html'));
+  }
+}
+
 app.capabilities = {};
 for (const f of fs.readdirSync(path.join(root, '.homeycompose/capabilities')).sort()) {
   app.capabilities[f.replace(/\.json$/, '')] = read(`.homeycompose/capabilities/${f}`);
