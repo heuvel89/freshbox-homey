@@ -40,6 +40,17 @@ jobs:
           cp x-impit-linux-arm64-gnu-$V/package/*.node "$DEST/"
           cp x-impit-linux-arm64-musl-$V/package/*.node "$DEST/"
           cd "$DEST"
+          # Eigen lader: kiest direct het juiste bestand (de standaardlader zoekt lang naar musl/glibc)
+          mv index.js index.napi.js
+          cat > index.js <<'JS'
+          'use strict';
+          const fs = require('fs');
+          const musl = fs.existsSync('/lib/ld-musl-aarch64.so.1') || fs.existsSync('/lib/ld-musl-x86_64.so.1');
+          const name = `./impit-node.${process.platform}-${process.arch}-${musl ? 'musl' : 'gnu'}.node`;
+          module.exports = fs.existsSync(require('path').join(__dirname, name)) ? require(name) : require('./index.napi.js');
+          JS
+          sed -i 's/^          //' index.js
+          cat index.js
           DEPS=$(node -p "Object.keys(require('./package.json').dependencies||{}).join(' ')")
           if [ -n "$DEPS" ]; then echo "Afhankelijkheden: $DEPS"; npm install --omit=dev --omit=optional --ignore-scripts --no-package-lock --no-save; fi
           ls -la "$DEST"
