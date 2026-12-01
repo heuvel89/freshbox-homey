@@ -24,7 +24,9 @@
       "recipes",
       "delivery",
       "groceries",
-      "bring"
+      "bring",
+      "meal box",
+      "widget"
     ],
     "nl": [
       "hellofresh",
@@ -32,7 +34,9 @@
       "recepten",
       "bezorging",
       "boodschappen",
-      "bring"
+      "bring",
+      "maaltijdpakket",
+      "widget"
     ]
   },
   "brandColor": "#067A46",
@@ -53,6 +57,14 @@
     "diagnose": {
       "method": "GET",
       "path": "/diagnose"
+    },
+    "getSettings": {
+      "method": "GET",
+      "path": "/settings"
+    },
+    "saveSettings": {
+      "method": "POST",
+      "path": "/settings"
     }
   },
   "capabilities": {
@@ -1085,8 +1097,8 @@
               },
               "value": "zout, peper",
               "hint": {
-                "en": "Comma separated. Items containing one of these words are never added.",
-                "nl": "Gescheiden door komma's. Producten met een van deze woorden komen nooit op de lijst."
+                "en": "Comma separated; a word counts as a whole word. Easier: tick the products under FreshBox → App settings.",
+                "nl": "Gescheiden door komma's; een woord telt als heel woord. Makkelijker: vink de producten aan bij FreshBox → App-instellingen."
               }
             },
             {
@@ -1109,7 +1121,7 @@
         "en": "Box outside",
         "nl": "Box staat buiten"
       },
-      "height": 170,
+      "height": 64,
       "transparent": true,
       "settings": [
         {
@@ -1167,7 +1179,7 @@
         "en": "Delivery live",
         "nl": "Levertijd live"
       },
-      "height": 170,
+      "height": 190,
       "transparent": true,
       "settings": [
         {
@@ -1225,7 +1237,7 @@
         "en": "Next week",
         "nl": "Volgende week"
       },
-      "height": 170,
+      "height": 330,
       "transparent": true,
       "settings": [
         {
@@ -1341,7 +1353,7 @@
         "en": "Upcoming weeks",
         "nl": "Komende weken"
       },
-      "height": 150,
+      "height": 120,
       "transparent": true,
       "settings": [
         {

@@ -43,13 +43,13 @@ class FreshBoxApp extends Homey.App {
    * Zet producten op de Bring!-lijst via de Bring!-app.
    * Slaat over wat er al op staat. Geeft de toegevoegde namen terug.
    */
-  async addToBring(items, spec = 'HelloFresh') {
+  async addToBring(items, spec = 'HelloFresh', listUuid = null) {
     const installed = await this.bring.getInstalled().catch(() => false);
     this.bringInstalled = installed;
     if (!installed) throw new Error(this.homey.__('bring.not_installed'));
     let current = [];
     try {
-      const list = await this.bring.get('/items');
+      const list = await this.bring.get(listUuid ? `/items?list=${encodeURIComponent(listUuid)}` : '/items');
       current = ((list && list.purchase) || []).map((i) => String(i.name || '').toLowerCase());
     } catch (err) {
       throw new Error(`${this.homey.__('bring.failed')}: ${err.message}`);
@@ -57,7 +57,7 @@ class FreshBoxApp extends Homey.App {
     const added = [];
     for (const item of items) {
       if (current.includes(item.toLowerCase())) continue;
-      await this.bring.post('/action', { action: 'add', item, spec });
+      await this.bring.post('/action', { action: 'add', item, spec, listUuid: listUuid || undefined });
       current.push(item.toLowerCase());
       added.push(item);
     }
@@ -66,6 +66,40 @@ class FreshBoxApp extends Homey.App {
 
   async onUninit() {
     require('./lib/http').stop();
+  }
+
+  /** Status van de Bring!-app voor de instellingenpagina */
+  async bringStatus() {
+    const installed = await this.bring.getInstalled().catch(() => false);
+    this.bringInstalled = installed;
+    if (!installed) return { installed: false };
+    try {
+      const s = await this.bring.get('/status');
+      return {
+        installed: true,
+        loggedIn: !!(s && s.loggedIn),
+        lists: ((s && s.lists) || []).map((l) => ({ uuid: l.uuid, name: l.name })),
+        defaultList: s && s.defaultList,
+      };
+    } catch (err) {
+      return { installed: true, loggedIn: false, error: err.message };
+    }
+  }
+
+  async apiGetSettings() {
+    const box = this.getBox();
+    return {
+      bring: await this.bringStatus(),
+      account: !!box,
+      ...(box ? box.getPantrySettings() : { items: [], bringList: null }),
+    };
+  }
+
+  async apiSaveSettings(body) {
+    const box = this.getBox();
+    if (!box) throw new Error('Nog geen HelloFresh-account gekoppeld');
+    await box.savePantrySettings(body || {});
+    return this.apiGetSettings();
   }
 
   async apiDiagnose() {

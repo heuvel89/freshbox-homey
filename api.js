@@ -5,4 +5,10 @@ module.exports = {
   async diagnose({ homey }) {
     return homey.app.apiDiagnose();
   },
+  async getSettings({ homey }) {
+    return homey.app.apiGetSettings();
+  },
+  async saveSettings({ homey, body }) {
+    return homey.app.apiSaveSettings(body);
+  },
 };

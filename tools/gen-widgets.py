@@ -29,7 +29,9 @@ CSS = r"""
   .g { background: var(--g); color: #fff; } .lime { background: var(--lime); color: var(--ink); }
   .sun { background: var(--sun); color: #3D2E00; } .mint { background: var(--mint); color: #1E3A0A; }
   .coral { background: var(--coral); color: #2E0E04; } .pink { background: var(--pink); color: #3A1210; }
-  .white { background: #fff; color: var(--ink); } .redc { background: var(--red); color: #fff; } .dark { background: var(--ink); color: #fff; }
+  .white { background: #fff; color: var(--ink); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,138,61,.55); } 70% { box-shadow: 0 0 0 10px rgba(255,138,61,0); } 100% { box-shadow: 0 0 0 0 rgba(255,138,61,0); } }
+  .pulse { animation: pulse 1.8s infinite; } .redc { background: var(--red); color: #fff; } .dark { background: var(--ink); color: #fff; }
 """
 
 JS_COMMON = r"""
@@ -52,6 +54,26 @@ JS_COMMON = r"""
     return `<div style="width:${size}px;height:${size}px;border-radius:12px;background:${bg};flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative"><span style="position:absolute">${IC.bowl}</span><span style="position:relative;width:100%;height:100%">${img}</span></div>`;
   }
   const mins = (r) => [r.minutes ? `${r.minutes} min` : '', r.difficulty || ''].filter(Boolean).join(' · ');
+
+  /** Kaart voor een week met recepten (Deze week en Volgende week zien er hetzelfde uit) */
+  function weekCard(d, w, title, cls, pill) {
+    const dark = cls === 'g';
+    const slotTxt = w.slot ? (w.slot.to ? `${w.slot.from} – ${w.slot.to}` : `vanaf ${w.slot.from}`) : '';
+    const isNext = d.nextBox && d.nextBox.week === w.week;
+    const slot = isNext && d.eta ? `Verwacht om ${d.eta}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}` : (slotTxt || 'Tijdvak nog onbekend');
+    const rows = (w.recipes || []).map((r, i) => `<div style="display:flex;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:14px;padding:7px">
+        ${thumb(r, i, 42)}<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.quantity > 1 ? `${r.quantity}× ` : ''}${esc(r.name)}</div>
+        <div style="font-size:12px;opacity:.7">${esc(mins(r))}</div></div></div>`).join('');
+    const empty = w.locked ? 'Recepten nog niet bekend' : 'Je kunt je recepten nog kiezen';
+    return `<div class="t ${cls}">
+      <span class="dot" style="width:150px;height:150px;background:${dark ? 'var(--lime)' : '#fff'};opacity:${dark ? 1 : .55};top:-70px;right:-50px"></span>
+      <span class="dot" style="width:40px;height:40px;background:var(--sun);top:58px;right:26px"></span>
+      <div class="lab">${title} · week ${esc(w.weekNo)}<span class="pill ${pill.cls}">${esc(pill.text)}</span></div>
+      <div class="big" style="max-width:78%">${esc(w.long)}</div>
+      <div class="sub" style="display:flex;gap:6px;align-items:center">${IC.clock}${esc(slot)}</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">${rows || `<div class="sub">${empty}</div>`}</div>
+    </div>`;
+  }
 
   function draw(d) {
     lastData = d;
@@ -114,65 +136,61 @@ WIDGETS = {
     render=r"""
   function render(d) {
     const w = d.thisWeek;
-    const box = w && !w.skipped ? w : null;
     if (!w) return `<div class="t g"><div class="lab">Deze week</div><div class="msg">Deze week geen box</div></div>`;
     if (w.skipped) return `<div class="t mint"><div class="lab">Deze week · week ${esc(w.weekNo)}<span class="pill redc">Overgeslagen</span></div>
       <div class="big">${esc(w.long || w.label)}</div><div class="sub">Geen box deze week.</div></div>`;
-    const isNext = d.nextBox && d.nextBox.week === box.week;
-    const slotTxt = box.slot ? (box.slot.to ? `${box.slot.from} – ${box.slot.to}` : `vanaf ${box.slot.from}`) : '';
-    const slot = isNext && d.eta ? `Verwacht om ${d.eta}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}` : (slotTxt || 'Tijdvak nog onbekend');
-    const rows = (box.recipes || []).map((r, i) => `<div style="display:flex;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:14px;padding:7px">
-        ${thumb(r, i, 42)}<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.quantity > 1 ? `${r.quantity}× ` : ''}${esc(r.name)}</div>
-        <div style="font-size:12px;opacity:.7">${esc(mins(r))}</div></div></div>`).join('');
-    const state = d.thisWeek && d.nextBox && d.nextBox.week === box.week ? d.stateText : (box.date < d.today ? 'Bezorgd' : 'Gepland');
-    return `<div class="t g">
-      <span class="dot" style="width:150px;height:150px;background:var(--lime);top:-70px;right:-50px"></span>
-      <span class="dot" style="width:40px;height:40px;background:var(--sun);top:58px;right:26px"></span>
-      <div class="lab">Deze week · week ${esc(box.weekNo)}<span class="pill dark">${esc(state)}</span></div>
-      <div class="big" style="max-width:78%">${esc(box.long)}</div>
-      <div class="sub" style="display:flex;gap:6px;align-items:center">${IC.clock}${esc(slot)}</div>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">${rows || '<div class="sub">Recepten nog niet bekend</div>'}</div>
-    </div>`;
+    const state = d.nextBox && d.nextBox.week === w.week ? d.stateText : (w.date < d.today ? 'Bezorgd' : 'Gepland');
+    return weekCard(d, w, 'Deze week', 'g', { cls: 'dark', text: state });
   }"""),
 
   'next_week': dict(
-    name=('Next week', 'Volgende week'), height=170, auto=True,
+    name=('Next week', 'Volgende week'), height=330, auto=True,
     render=r"""
   function render(d) {
     const w = d.nextWeek;
     if (!w) return `<div class="t mint"><div class="lab">Volgende week</div><div class="msg">Nog geen gegevens voor volgende week</div></div>`;
     if (w.skipped) return `<div class="t mint"><div class="lab">Volgende week · week ${esc(w.weekNo)}<span class="pill redc">Overgeslagen</span></div>
-      <div class="big">${esc(w.label)}</div><div class="sub">Geen box — het rolluik blijft dicht.</div></div>`;
-    const names = (w.recipes || []).map((r) => esc(r.name)).join(' · ');
-    return `<div class="t mint"><div class="lab">Volgende week · week ${esc(w.weekNo)}<span class="pill g">Actief</span></div>
-      <div class="big">${esc(w.long)}</div>
-      <div class="sub">${names || (w.locked ? 'Recepten nog niet bekend' : 'Recepten kun je nog kiezen')}</div></div>`;
+      <div class="big">${esc(w.long || w.label)}</div><div class="sub">Geen box — het rolluik blijft dicht.</div></div>`;
+    return weekCard(d, w, 'Volgende week', 'mint', w.locked ? { cls: 'g', text: 'Vast' } : { cls: 'dark', text: 'Kiezen kan nog' });
   }"""),
 
   'delivery_live': dict(
-    name=('Delivery live', 'Levertijd live'), height=170, auto=False,
+    name=('Delivery live', 'Levertijd live'), height=190, auto=True,
     render=r"""
   function render(d) {
     const b = d.nextBox;
-    if (!b) return `<div class="t white"><div class="lab">Levertijd</div><div class="msg">Geen bezorging gepland</div></div>`;
-    const order = ['scheduled', 'on_the_way', 'delivered'];
-    const st = d.state === 'today' ? 'scheduled' : d.state;
-    const idx = Math.max(0, order.indexOf(st));
-    const step = (i, label) => {
-      const done = i < idx; const now = i === idx;
-      const bg = now ? (i === 2 ? 'var(--g)' : 'var(--coral)') : done ? 'var(--g)' : '#D9DED6';
-      const ring = now && i < 2 ? 'box-shadow:0 0 0 6px #FFE2CC;' : '';
-      return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:74px"><span style="width:22px;height:22px;border-radius:11px;background:${bg};${ring}"></span><span style="font-size:12px;font-weight:${now ? 800 : 500}">${label}</span></div>`;
+    if (!b) return `<div class="t white"><div class="lab">Levertijd live</div><div class="msg">Geen bezorging gepland</div></div>`;
+    // Vier stappen zoals de volgpagina van HelloFresh
+    const labels = ['Inpakken', 'Ingepakt', 'Onderweg', 'Bezorgd'];
+    let idx = 0;
+    if (d.state === 'delivered') idx = 3;
+    else if (d.state === 'on_the_way') idx = 2;
+    else if (b.date === d.today) idx = 1;
+    const step = (i) => {
+      const done = i < idx || (i === 3 && idx === 3);
+      const now = i === idx && idx < 3;
+      const bg = done ? 'var(--g)' : now ? 'var(--coral)' : '#D9DED6';
+      return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:64px">
+        <span class="${now ? 'pulse' : ''}" style="width:20px;height:20px;border-radius:10px;background:${bg};display:flex;align-items:center;justify-content:center;color:#fff">${done ? SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 13, '#fff') : ''}</span>
+        <span style="font-size:11px;font-weight:${now || (done && i === 3) ? 800 : 500};white-space:nowrap">${labels[i]}</span></div>`;
     };
-    const line = (i) => `<div style="flex:1;height:4px;border-radius:2px;margin-bottom:22px;background:${i < idx ? 'var(--g)' : '#D9DED6'}"></div>`;
-    const when = b.date === d.today ? 'Vandaag' : (b.daysUntil === 1 ? 'Morgen' : esc(b.label));
-    let info;
-    if (d.state === 'delivered') info = `Bezorgd${d.liveAt ? ` om <b>${esc(d.liveAt)}</b>` : ''}`;
-    else if (d.eta) info = `${when} verwacht om <b>${esc(d.eta)}</b>${d.stops != null && d.state === 'on_the_way' ? ` · nog ${esc(d.stops)} ${d.stops === 1 ? 'stop' : 'stops'}` : ''}`;
-    else info = `${when} ${d.slotText ? `tussen <b>${esc(d.slotText)}</b>` : '· tijd nog onbekend'}`;
+    const line = (i) => `<div style="flex:1;height:4px;border-radius:2px;margin-bottom:20px;background:${i < idx ? 'var(--g)' : '#D9DED6'}"></div>`;
+    const when = b.date === d.today ? 'Vandaag' : (b.daysUntil === 1 ? 'Morgen' : esc(b.long || b.label));
+    let big;
+    let small;
+    if (d.state === 'delivered') {
+      big = `Bezorgd${d.liveAt ? ` om ${esc(d.liveAt)}` : ''}`;
+      small = d.outsideSince ? 'Je box staat buiten' : 'Eet smakelijk!';
+    } else if (d.eta) {
+      big = `Verwacht ${esc(d.eta)}`;
+      small = [d.slotText ? `tijdvak ${esc(d.slotText)}` : '', d.stops != null && d.state === 'on_the_way' ? `nog ${esc(d.stops)} ${d.stops === 1 ? 'stop' : 'stops'}` : ''].filter(Boolean).join(' · ') || 'kan 30 minuten afwijken';
+    } else {
+      big = when;
+      small = d.slotText ? `tussen ${esc(d.slotText)}` : 'tijd nog onbekend';
+    }
     return `<div class="t white"><div class="lab">Levertijd live<span class="pill mint">${esc(d.stateText)}</span></div>
-      <div style="display:flex;align-items:center;margin-top:4px">${step(0, 'Gepland')}${line(0)}${step(1, 'Onderweg')}${line(1)}${step(2, 'Bezorgd')}</div>
-      <div class="sub">${info}</div></div>`;
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:28px;font-weight:800;line-height:1.1">${big}</span><span class="sub muted">${small}</span></div>
+      <div style="display:flex;align-items:center;margin-top:2px">${step(0)}${line(0)}${step(1)}${line(1)}${step(2)}${line(2)}${step(3)}</div></div>`;
   }"""),
 
   'countdown': dict(
@@ -202,17 +220,19 @@ WIDGETS = {
   }"""),
 
   'box_outside': dict(
-    name=('Box outside', 'Box staat buiten'), height=170, auto=False,
+    name=('Box outside', 'Box staat buiten'), height=64, auto=True,
     render=r"""
   function render(d) {
     if (!d.outsideSince) {
-      const txt = d.state === 'today' || d.state === 'on_the_way' ? 'Je box komt vandaag. Hier zie je wanneer hij buiten staat.' : 'Er staat geen box buiten.';
-      return `<div class="t mint"><div class="lab">Box staat buiten</div><div style="display:flex;gap:8px;align-items:center;margin-top:auto">${IC.check}<span class="sub" style="font-weight:700">${txt}</span></div></div>`;
+      let txt = 'Er staat geen box buiten';
+      if (d.state === 'on_the_way') txt = d.eta ? `Box onderweg · verwacht ${esc(d.eta)}` : 'Box is onderweg';
+      else if (d.state === 'today') txt = d.eta ? `Box komt vandaag · verwacht ${esc(d.eta)}` : 'Je box komt vandaag';
+      return `<div class="t mint" style="flex-direction:row;align-items:center;gap:10px;padding:12px 16px;border-radius:20px">${d.state === 'today' || d.state === 'on_the_way' ? IC.box : IC.check}<span style="font-size:14px;font-weight:700">${txt}</span></div>`;
     }
     return `<div class="t coral"><div class="lab">Box staat buiten</div>
       <div style="display:flex;gap:10px;align-items:center">${SVG('<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', 30)}<div class="big">Sinds ${esc(d.outsideSince)}</div></div>
       <div class="sub">Zet hem in de koelkast.</div>
-      <button class="btn dark" data-a="inside" style="margin-top:auto">${IC.check} Box is binnen</button></div>`;
+      <button class="btn dark" data-a="inside">${IC.check} Box is binnen</button></div>`;
   }"""),
 
   'pantry': dict(
@@ -231,15 +251,19 @@ WIDGETS = {
   }"""),
 
   'weeks': dict(
-    name=('Upcoming weeks', 'Komende weken'), height=150, auto=False,
+    name=('Upcoming weeks', 'Komende weken'), height=120, auto=True,
     render=r"""
   function render(d) {
     const weeks = (d.weeks || []).filter((w) => !w.date || w.date >= d.today || w.week === (d.thisWeek && d.thisWeek.week)).slice(0, 4);
     if (!weeks.length) return `<div class="t white"><div class="lab">Komende weken</div><div class="msg">Geen weken gevonden</div></div>`;
-    const cells = weeks.map((w) => `<div class="${w.skipped ? 'coral' : 'mint'}" style="border-radius:14px;padding:9px 8px;min-width:0">
+    const cells = weeks.map((w) => {
+      const [day, ...rest] = String(w.label || '–').split(' ');
+      return `<div class="${w.skipped ? 'coral' : 'mint'}" style="border-radius:14px;padding:8px 6px;min-width:0;text-align:center">
         <div style="font-size:11px;font-weight:700">Week ${esc(w.weekNo)}</div>
-        <div style="font-size:15px;font-weight:800;white-space:nowrap">${esc(w.label || '–')}</div>
-        <div style="font-size:11px">${w.skipped ? 'Overgeslagen' : 'Actief'}</div></div>`).join('');
+        <div style="font-size:12px;font-weight:600;margin-top:2px">${esc(day)}</div>
+        <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(rest.join(' '))}</div>
+        <div style="font-size:${w.skipped ? 10 : 11}px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${w.skipped ? 'Overgeslagen' : 'Actief'}</div></div>`;
+    }).join('');
     return `<div class="t white"><div class="lab">Komende weken</div>
       <div style="display:grid;grid-template-columns:repeat(${weeks.length},minmax(0,1fr));gap:6px">${cells}</div></div>`;
   }"""),

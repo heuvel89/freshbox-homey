@@ -167,8 +167,8 @@
           },
           "value": "zout, peper",
           "hint": {
-            "en": "Comma separated. Items containing one of these words are never added.",
-            "nl": "Gescheiden door komma's. Producten met een van deze woorden komen nooit op de lijst."
+            "en": "Comma separated; a word counts as a whole word. Easier: tick the products under FreshBox → App settings.",
+            "nl": "Gescheiden door komma's; een woord telt als heel woord. Makkelijker: vink de producten aan bij FreshBox → App-instellingen."
           }
         },
         {

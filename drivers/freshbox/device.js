@@ -5,7 +5,7 @@ const { HelloFreshApi } = require('../../lib/HelloFreshApi');
 const { getTracey } = require('../../lib/tracey');
 const { transportInfo } = require('../../lib/http');
 const {
-  parseDeliveries, parseMenu, parseRecipe, pantryList,
+  parseDeliveries, parseMenu, parseRecipe, pantryList, isAlwaysHave,
 } = require('../../lib/model');
 const {
   localDate, localTime, localMinutes, isoWeekOf, shiftWeek, weekNumber, shortLabel, longLabel,
@@ -200,6 +200,7 @@ class FreshBoxDevice extends Homey.Device {
     await this.setStoreValue('recipes', this.recipeCache).catch(this.error);
 
     const always = this._alwaysHave();
+    await this._rememberPantry(Object.values(recipes));
     const decorate = (w) => {
       if (!w) return null;
       const r = recipes[w.week] || [];
@@ -509,11 +510,57 @@ class FreshBoxDevice extends Homey.Device {
     };
   }
 
+  /** Alle "zelf in huis"-producten die ooit voorkwamen, voor de vinkjeslijst */
+  async _rememberPantry(recipeLists) {
+    const seen = this.getStoreValue('seenPantry') || [];
+    const keys = new Set(seen.map((n) => n.toLowerCase()));
+    let changed = false;
+    for (const list of recipeLists) {
+      for (const r of list || []) {
+        for (const name of r.pantry || []) {
+          if (!keys.has(name.toLowerCase())) {
+            keys.add(name.toLowerCase());
+            seen.push(name);
+            changed = true;
+          }
+        }
+      }
+    }
+    if (changed) await this.setStoreValue('seenPantry', seen.slice(-200)).catch(this.error);
+  }
+
+  /** Voor de instellingenpagina: vinkjeslijst en gekozen Bring!-lijst */
+  getPantrySettings() {
+    const always = this._alwaysHave();
+    const seen = this.getStoreValue('seenPantry') || [];
+    const items = new Map();
+    for (const name of seen) items.set(name.toLowerCase(), { name, checked: isAlwaysHave(name, always) });
+    // Eigen woorden die (nog) bij geen product horen blijven ook in de lijst
+    for (const term of always) {
+      const matches = seen.some((n) => isAlwaysHave(n, [term]));
+      if (!matches && !items.has(term.toLowerCase())) items.set(term.toLowerCase(), { name: term, checked: true });
+    }
+    return {
+      items: [...items.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl')),
+      bringList: this.getStoreValue('bringList') || null,
+    };
+  }
+
+  async savePantrySettings({ alwaysHave, bringList }) {
+    if (Array.isArray(alwaysHave)) {
+      const text = alwaysHave.map((n) => String(n).replace(/[,;\n]/g, ' ').trim()).filter(Boolean).join(', ');
+      await this.setSettings({ always_have: text });
+    }
+    if (bringList !== undefined) await this.setStoreValue('bringList', bringList || null);
+    this.poll().catch(this.error);
+    return this.getPantrySettings();
+  }
+
   async pantryToBring(which, source = 'flow') {
     const w = this._weekFor(which || 'box');
     const items = (w && w.pantry) || [];
     if (!items.length) return { added: '', count: 0 };
-    const added = await this.homey.app.addToBring(items, this.getSetting('bring_spec') || 'HelloFresh');
+    const added = await this.homey.app.addToBring(items, this.getSetting('bring_spec') || 'HelloFresh', this.getStoreValue('bringList'));
     this.log(`Bring (${source}): ${added.length} toegevoegd`);
     return { added: added.join(', '), count: added.length };
   }

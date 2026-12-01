@@ -22,14 +22,16 @@
   .g { background: var(--g); color: #fff; } .lime { background: var(--lime); color: var(--ink); }
   .sun { background: var(--sun); color: #3D2E00; } .mint { background: var(--mint); color: #1E3A0A; }
   .coral { background: var(--coral); color: #2E0E04; } .pink { background: var(--pink); color: #3A1210; }
-  .white { background: #fff; color: var(--ink); } .redc { background: var(--red); color: #fff; } .dark { background: var(--ink); color: #fff; }
+  .white { background: #fff; color: var(--ink); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,138,61,.55); } 70% { box-shadow: 0 0 0 10px rgba(255,138,61,0); } 100% { box-shadow: 0 0 0 0 rgba(255,138,61,0); } }
+  .pulse { animation: pulse 1.8s infinite; } .redc { background: var(--red); color: #fff; } .dark { background: var(--ink); color: #fff; }
 </style>
 </head>
 <body>
 <div id="root"><div class="t white"><div class="msg">Laden…</div></div></div>
 <script>
-  const HEIGHT = 170;
-  const AUTO = false;
+  const HEIGHT = 190;
+  const AUTO = true;
 
   let H = null; let deviceId = null; let lastData = null;
   const $root = () => document.getElementById('root');
@@ -50,6 +52,26 @@
     return `<div style="width:${size}px;height:${size}px;border-radius:12px;background:${bg};flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative"><span style="position:absolute">${IC.bowl}</span><span style="position:relative;width:100%;height:100%">${img}</span></div>`;
   }
   const mins = (r) => [r.minutes ? `${r.minutes} min` : '', r.difficulty || ''].filter(Boolean).join(' · ');
+
+  /** Kaart voor een week met recepten (Deze week en Volgende week zien er hetzelfde uit) */
+  function weekCard(d, w, title, cls, pill) {
+    const dark = cls === 'g';
+    const slotTxt = w.slot ? (w.slot.to ? `${w.slot.from} – ${w.slot.to}` : `vanaf ${w.slot.from}`) : '';
+    const isNext = d.nextBox && d.nextBox.week === w.week;
+    const slot = isNext && d.eta ? `Verwacht om ${d.eta}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}` : (slotTxt || 'Tijdvak nog onbekend');
+    const rows = (w.recipes || []).map((r, i) => `<div style="display:flex;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:14px;padding:7px">
+        ${thumb(r, i, 42)}<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.quantity > 1 ? `${r.quantity}× ` : ''}${esc(r.name)}</div>
+        <div style="font-size:12px;opacity:.7">${esc(mins(r))}</div></div></div>`).join('');
+    const empty = w.locked ? 'Recepten nog niet bekend' : 'Je kunt je recepten nog kiezen';
+    return `<div class="t ${cls}">
+      <span class="dot" style="width:150px;height:150px;background:${dark ? 'var(--lime)' : '#fff'};opacity:${dark ? 1 : .55};top:-70px;right:-50px"></span>
+      <span class="dot" style="width:40px;height:40px;background:var(--sun);top:58px;right:26px"></span>
+      <div class="lab">${title} · week ${esc(w.weekNo)}<span class="pill ${pill.cls}">${esc(pill.text)}</span></div>
+      <div class="big" style="max-width:78%">${esc(w.long)}</div>
+      <div class="sub" style="display:flex;gap:6px;align-items:center">${IC.clock}${esc(slot)}</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">${rows || `<div class="sub">${empty}</div>`}</div>
+    </div>`;
+  }
 
   function draw(d) {
     lastData = d;
@@ -106,25 +128,38 @@
 
   function render(d) {
     const b = d.nextBox;
-    if (!b) return `<div class="t white"><div class="lab">Levertijd</div><div class="msg">Geen bezorging gepland</div></div>`;
-    const order = ['scheduled', 'on_the_way', 'delivered'];
-    const st = d.state === 'today' ? 'scheduled' : d.state;
-    const idx = Math.max(0, order.indexOf(st));
-    const step = (i, label) => {
-      const done = i < idx; const now = i === idx;
-      const bg = now ? (i === 2 ? 'var(--g)' : 'var(--coral)') : done ? 'var(--g)' : '#D9DED6';
-      const ring = now && i < 2 ? 'box-shadow:0 0 0 6px #FFE2CC;' : '';
-      return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:74px"><span style="width:22px;height:22px;border-radius:11px;background:${bg};${ring}"></span><span style="font-size:12px;font-weight:${now ? 800 : 500}">${label}</span></div>`;
+    if (!b) return `<div class="t white"><div class="lab">Levertijd live</div><div class="msg">Geen bezorging gepland</div></div>`;
+    // Vier stappen zoals de volgpagina van HelloFresh
+    const labels = ['Inpakken', 'Ingepakt', 'Onderweg', 'Bezorgd'];
+    let idx = 0;
+    if (d.state === 'delivered') idx = 3;
+    else if (d.state === 'on_the_way') idx = 2;
+    else if (b.date === d.today) idx = 1;
+    const step = (i) => {
+      const done = i < idx || (i === 3 && idx === 3);
+      const now = i === idx && idx < 3;
+      const bg = done ? 'var(--g)' : now ? 'var(--coral)' : '#D9DED6';
+      return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:64px">
+        <span class="${now ? 'pulse' : ''}" style="width:20px;height:20px;border-radius:10px;background:${bg};display:flex;align-items:center;justify-content:center;color:#fff">${done ? SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 13, '#fff') : ''}</span>
+        <span style="font-size:11px;font-weight:${now || (done && i === 3) ? 800 : 500};white-space:nowrap">${labels[i]}</span></div>`;
     };
-    const line = (i) => `<div style="flex:1;height:4px;border-radius:2px;margin-bottom:22px;background:${i < idx ? 'var(--g)' : '#D9DED6'}"></div>`;
-    const when = b.date === d.today ? 'Vandaag' : (b.daysUntil === 1 ? 'Morgen' : esc(b.label));
-    let info;
-    if (d.state === 'delivered') info = `Bezorgd${d.liveAt ? ` om <b>${esc(d.liveAt)}</b>` : ''}`;
-    else if (d.eta) info = `${when} verwacht om <b>${esc(d.eta)}</b>${d.stops != null && d.state === 'on_the_way' ? ` · nog ${esc(d.stops)} ${d.stops === 1 ? 'stop' : 'stops'}` : ''}`;
-    else info = `${when} ${d.slotText ? `tussen <b>${esc(d.slotText)}</b>` : '· tijd nog onbekend'}`;
+    const line = (i) => `<div style="flex:1;height:4px;border-radius:2px;margin-bottom:20px;background:${i < idx ? 'var(--g)' : '#D9DED6'}"></div>`;
+    const when = b.date === d.today ? 'Vandaag' : (b.daysUntil === 1 ? 'Morgen' : esc(b.long || b.label));
+    let big;
+    let small;
+    if (d.state === 'delivered') {
+      big = `Bezorgd${d.liveAt ? ` om ${esc(d.liveAt)}` : ''}`;
+      small = d.outsideSince ? 'Je box staat buiten' : 'Eet smakelijk!';
+    } else if (d.eta) {
+      big = `Verwacht ${esc(d.eta)}`;
+      small = [d.slotText ? `tijdvak ${esc(d.slotText)}` : '', d.stops != null && d.state === 'on_the_way' ? `nog ${esc(d.stops)} ${d.stops === 1 ? 'stop' : 'stops'}` : ''].filter(Boolean).join(' · ') || 'kan 30 minuten afwijken';
+    } else {
+      big = when;
+      small = d.slotText ? `tussen ${esc(d.slotText)}` : 'tijd nog onbekend';
+    }
     return `<div class="t white"><div class="lab">Levertijd live<span class="pill mint">${esc(d.stateText)}</span></div>
-      <div style="display:flex;align-items:center;margin-top:4px">${step(0, 'Gepland')}${line(0)}${step(1, 'Onderweg')}${line(1)}${step(2, 'Bezorgd')}</div>
-      <div class="sub">${info}</div></div>`;
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:28px;font-weight:800;line-height:1.1">${big}</span><span class="sub muted">${small}</span></div>
+      <div style="display:flex;align-items:center;margin-top:2px">${step(0)}${line(0)}${step(1)}${line(1)}${step(2)}${line(2)}${step(3)}</div></div>`;
   }
 </script>
 </body>

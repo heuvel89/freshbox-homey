@@ -24,7 +24,9 @@
       "recipes",
       "delivery",
       "groceries",
-      "bring"
+      "bring",
+      "meal box",
+      "widget"
     ],
     "nl": [
       "hellofresh",
@@ -32,7 +34,9 @@
       "recepten",
       "bezorging",
       "boodschappen",
-      "bring"
+      "bring",
+      "maaltijdpakket",
+      "widget"
     ]
   },
   "brandColor": "#067A46",
@@ -53,6 +57,14 @@
     "diagnose": {
       "method": "GET",
       "path": "/diagnose"
+    },
+    "getSettings": {
+      "method": "GET",
+      "path": "/settings"
+    },
+    "saveSettings": {
+      "method": "POST",
+      "path": "/settings"
     }
   }
 }
