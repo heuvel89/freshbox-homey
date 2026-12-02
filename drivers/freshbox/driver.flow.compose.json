@@ -331,6 +331,17 @@
           }
         }
       ]
+    },
+    {
+      "id": "login_expired",
+      "title": {
+        "en": "HelloFresh login has expired",
+        "nl": "Inloggen bij HelloFresh is verlopen"
+      },
+      "hint": {
+        "en": "Choose Maintenance → Try to repair on the device and log in again.",
+        "nl": "Kies bij het apparaat Onderhoud → Probeer te repareren en log opnieuw in."
+      }
     }
   ],
   "conditions": [

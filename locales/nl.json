@@ -5,7 +5,8 @@
     "no_password": "Vul je wachtwoord in"
   },
   "device": {
-    "login_failed": "Inloggen bij HelloFresh verlopen. Kies 'Herstellen' en log opnieuw in (eventueel via de website)."
+    "login_failed": "Inloggen bij HelloFresh verlopen. Kies 'Herstellen' en log opnieuw in (eventueel via de website).",
+    "expired_notification": "FreshBox: inloggen bij HelloFresh is verlopen voor __name__. Open het apparaat en kies Onderhoud → Probeer te repareren."
   },
   "bring": {
     "not_installed": "De app Bring! Boodschappenlijst staat niet op deze Homey",

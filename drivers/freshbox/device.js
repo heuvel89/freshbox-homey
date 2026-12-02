@@ -96,7 +96,7 @@ class FreshBoxDevice extends Homey.Device {
     this._polling = this._doPoll()
       .catch(async (err) => {
         this.error('Bijwerken mislukt:', err.message, err.detail || '');
-        if (err.auth) await this.setUnavailable(this.homey.__('device.login_failed')).catch(this.error);
+        if (err.auth) await this._loginExpired();
         this.lastError = { at: new Date().toISOString(), message: err.message, detail: err.detail || null };
         this.setStoreValue('lastError', this.lastError).catch(this.error);
         if (this.summary) {
@@ -259,6 +259,7 @@ class FreshBoxDevice extends Homey.Device {
     };
     await this.setStoreValue('summary', this.summary).catch(this.error);
     await this.setAvailable().catch(this.error);
+    if (this.getStoreValue('expiredNotified')) await this.setStoreValue('expiredNotified', false).catch(this.error);
 
     // Live status overnemen van HelloFresh (week) en de volgpagina
     if (nextBoxWeek && nextBoxWeek.date === today) {
@@ -307,6 +308,18 @@ class FreshBoxDevice extends Homey.Device {
     const oldText = prev ? this._stateText(prev) : null;
     const newText = this._stateText(next);
     if (oldText && oldText !== newText) this._trigger('status_changed', { status: newText });
+  }
+
+  /** Inloggen verlopen: apparaat grijs, één keer een melding in de tijdlijn en de flowkaart */
+  async _loginExpired() {
+    if (!this.getStoreValue('expiredNotified')) {
+      await this.setStoreValue('expiredNotified', true).catch(this.error);
+      this._trigger('login_expired');
+      await this.homey.notifications.createNotification({
+        excerpt: this.homey.__('device.expired_notification', { name: this.getName() }),
+      }).catch(this.error);
+    }
+    await this.setUnavailable(this.homey.__('device.login_failed')).catch(this.error);
   }
 
   /* ---------- status ---------- */

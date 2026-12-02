@@ -5,7 +5,8 @@
     "no_password": "Enter your password"
   },
   "device": {
-    "login_failed": "HelloFresh login expired. Choose 'Repair' and log in again (via the website if needed)."
+    "login_failed": "HelloFresh login expired. Choose 'Repair' and log in again (via the website if needed).",
+    "expired_notification": "FreshBox: the HelloFresh login has expired for __name__. Open the device and choose Maintenance → Try to repair."
   },
   "bring": {
     "not_installed": "The Bring! Shopping List app is not installed on this Homey",
