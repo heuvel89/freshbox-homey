@@ -5,6 +5,9 @@ module.exports = {
   async diagnose({ homey }) {
     return homey.app.apiDiagnose();
   },
+  async retryChrome({ homey }) {
+    return homey.app.apiRetryChrome();
+  },
   async getSettings({ homey }) {
     return homey.app.apiGetSettings();
   },

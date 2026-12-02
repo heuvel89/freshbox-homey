@@ -8,6 +8,7 @@ const WIDGETS = ['this_week', 'next_week', 'delivery_live', 'countdown', 'menu_d
 class FreshBoxApp extends Homey.App {
 
   async onInit() {
+    require('./lib/http').init(this.homey.settings, this.log.bind(this), this.homey.manifest.version);
     for (const id of WIDGETS) {
       try {
         this.homey.dashboards.getWidget(id)
@@ -102,10 +103,18 @@ class FreshBoxApp extends Homey.App {
     return this.apiGetSettings();
   }
 
+  async apiRetryChrome() {
+    const http = require('./lib/http');
+    http.retry();
+    const box = this.getBox();
+    if (box) await box.poll(true).catch(() => {});
+    return { connection: http.transportInfo() };
+  }
+
   async apiDiagnose() {
     const box = this.getBox();
     if (!box) return { error: 'Nog geen HelloFresh-account gekoppeld' };
-    return box.diagnose();
+    return { ...(await box.diagnose()), browserLogin: this.homey.settings.get('browserLogin') || null };
   }
 
 }

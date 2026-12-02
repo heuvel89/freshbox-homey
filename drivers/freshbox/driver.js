@@ -59,6 +59,32 @@ class FreshBoxDriver extends Homey.Driver {
       return onDone({ tokens, info, pending: { email: mail, country: pwApi.country, password } });
     });
 
+    // Inloggen dat de telefoon zelf deed (echte browserverbinding); Homey krijgt alleen de sleutels
+    session.setHandler('tokens_login', async ({ accessToken, refreshToken, email, password, country }) => {
+      if (!accessToken) throw new Error('Geen inlogsleutel ontvangen');
+      const tApi = new HelloFreshApi({ country, accessToken, refreshToken, email, password, log: this.log.bind(this) });
+      let info = {};
+      try {
+        info = await tApi.getCustomerInfo() || {};
+      } catch (err) {
+        this.error('Klantgegevens ophalen na browser-inloggen mislukt', err.detail || err.message);
+        this.homey.settings.set('browserLogin', { at: new Date().toISOString(), result: 'ingelogd via telefoon, maar ophalen vanaf Homey mislukt', detail: err.detail || err.message });
+        throw new Error(`Inloggen lukte, maar HelloFresh laat Homey geen gegevens ophalen: ${err.message}`);
+      }
+      this.homey.settings.set('browserLogin', { at: new Date().toISOString(), result: 'gelukt via de telefoon' });
+      return onDone({
+        tokens: { accessToken: tApi.accessToken, refreshToken: tApi.refreshToken },
+        info,
+        pending: { email: String(email || '').trim(), country: tApi.country, password },
+      });
+    });
+
+    // Wat de telefoon probeerde, voor "Gegevens ophalen"
+    session.setHandler('browser_log', async (log) => {
+      this.homey.settings.set('browserLogin', { at: new Date().toISOString(), result: 'niet gelukt via de telefoon', log });
+      return true;
+    });
+
     // Inloggen met de code van de HelloFresh-website (als inloggen vanaf Homey geblokkeerd wordt)
     session.setHandler('token_login', async ({ code, country }) => {
       const tokenApi = new HelloFreshApi({ country, log: this.log.bind(this) });

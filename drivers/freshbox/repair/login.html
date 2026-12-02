@@ -124,11 +124,51 @@
   fbEl('uselink').addEventListener('click', () => { clearError(); fbEl('email').value = fbEl('pw-email').value; show('step1'); });
   fbEl('usepw').addEventListener('click', () => { clearError(); show('step0'); });
 
+  // Eerst proberen in te loggen vanaf de telefoon zelf: die heeft een echte browserverbinding
+  async function browserLogin(email, password, country) {
+    const base = country === 'BE' ? 'https://www.hellofresh.be' : 'https://www.hellofresh.nl';
+    const locale = country === 'BE' ? 'nl-BE' : 'nl-NL';
+    const url = `${base}/gw/login?country=${country}&locale=${locale}`;
+    const body = JSON.stringify({ username: email, password });
+    const log = [];
+    for (const type of ['text/plain;charset=UTF-8', 'application/json']) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST', mode: 'cors', credentials: 'omit', body,
+          headers: { 'Content-Type': type, Accept: 'application/json' },
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) { /* geen JSON */ }
+        if (res.ok && data && data.access_token) return { ok: true, data, log };
+        log.push(`${type.split(';')[0]}: HTTP ${res.status} ${text.slice(0, 160)}`);
+        if ((res.status === 400 || res.status === 401) && /invalid_grant|credential|password|unauthor/i.test(text)) return { ok: false, wrong: true, log };
+      } catch (e) {
+        log.push(`${type.split(';')[0]}: ${e && e.message ? e.message : e}`);
+      }
+    }
+    return { ok: false, log };
+  }
+
   fbEl('pwlogin').addEventListener('click', async () => {
     clearError();
     fbEl('pwlogin').disabled = true;
     try {
-      const mode = await Homey.emit('password_login', { email: fbEl('pw-email').value, password: fbEl('pw-pass').value, country: fbEl('pw-country').value });
+      const email = fbEl('pw-email').value.trim();
+      const password = fbEl('pw-pass').value;
+      const country = fbEl('pw-country').value;
+      if (!email || !password) throw new Error('Vul je e-mailadres en wachtwoord in');
+      const b = await browserLogin(email, password, country);
+      let mode;
+      if (b.ok) {
+        mode = await Homey.emit('tokens_login', {
+          accessToken: b.data.access_token, refreshToken: b.data.refresh_token, email, password, country,
+        });
+      } else {
+        await Homey.emit('browser_log', b.log).catch(() => {});
+        if (b.wrong) throw new Error('E-mailadres of wachtwoord klopt niet.');
+        mode = await Homey.emit('password_login', { email, password, country });
+      }
       if (mode === 'repair') Homey.done();
       else Homey.nextView();
     } catch (e) {

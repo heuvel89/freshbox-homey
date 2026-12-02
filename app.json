@@ -65,6 +65,10 @@
     "saveSettings": {
       "method": "POST",
       "path": "/settings"
+    },
+    "retryChrome": {
+      "method": "POST",
+      "path": "/retry-chrome"
     }
   },
   "capabilities": {
