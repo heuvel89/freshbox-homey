@@ -154,21 +154,8 @@
           },
           "value": true,
           "hint": {
-            "en": "When the recipes of your next box are final. Needs the Bring! Shopping List app on this Homey.",
-            "nl": "Zodra de recepten van je volgende box vastliggen. Werkt met de app Bring! Boodschappenlijst op deze Homey."
-          }
-        },
-        {
-          "id": "always_have",
-          "type": "text",
-          "label": {
-            "en": "Always in the house (skip)",
-            "nl": "Altijd in huis (overslaan)"
-          },
-          "value": "zout, peper",
-          "hint": {
-            "en": "Comma separated; a word counts as a whole word. Easier: tick the products under FreshBox → App settings.",
-            "nl": "Gescheiden door komma's; een woord telt als heel woord. Makkelijker: vink de producten aan bij FreshBox → App-instellingen."
+            "en": "When the recipes of your next box are final. Choose the list and what you always have under FreshBox → App settings.",
+            "nl": "Zodra de recepten van je volgende box vastliggen. De lijst en wat je altijd in huis hebt, kies je bij FreshBox → App-instellingen."
           }
         },
         {

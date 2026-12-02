@@ -73,7 +73,13 @@ class FreshBoxDevice extends Homey.Device {
   _today() { return localDate(new Date(), this.tz); }
 
   _alwaysHave() {
-    return String(this.getSetting('always_have') || '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+    let text = this.getStoreValue('alwaysHave');
+    if (typeof text !== 'string') {
+      // Overnemen uit de oude apparaatinstelling (vóór versie 1.0.15)
+      text = typeof this.getSetting('always_have') === 'string' ? this.getSetting('always_have') : 'zout, peper';
+      this.setStoreValue('alwaysHave', text).catch(this.error);
+    }
+    return text.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
   }
 
   _fired() { return this.getStoreValue('fired') || {}; }
@@ -562,7 +568,7 @@ class FreshBoxDevice extends Homey.Device {
   async savePantrySettings({ alwaysHave, bringList }) {
     if (Array.isArray(alwaysHave)) {
       const text = alwaysHave.map((n) => String(n).replace(/[,;\n]/g, ' ').trim()).filter(Boolean).join(', ');
-      await this.setSettings({ always_have: text });
+      await this.setStoreValue('alwaysHave', text);
     }
     if (bringList !== undefined) await this.setStoreValue('bringList', bringList || null);
     this.poll().catch(this.error);
@@ -635,7 +641,7 @@ class FreshBoxDevice extends Homey.Device {
   }
 
   async onSettings({ changedKeys }) {
-    if (changedKeys.some((k) => ['poll_normal', 'poll_day', 'always_have'].includes(k))) {
+    if (changedKeys.some((k) => ['poll_normal', 'poll_day'].includes(k))) {
       this.homey.setTimeout(() => this.poll().catch(this.error), 500);
     }
   }

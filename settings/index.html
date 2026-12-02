@@ -22,6 +22,13 @@
   .add { display: flex; gap: 8px; }
   .add input { flex: 1; border: 1px solid rgba(128,128,128,.4); border-radius: 12px; padding: 11px; font: inherit; font-size: 15px; background: transparent; color: inherit; }
   .add button { margin: 0; }
+  .field { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .help { margin-top: 34px; border-top: 1px solid rgba(128,128,128,.25); padding-top: 6px; }
+  .help summary { font-size: 15px; font-weight: 600; padding: 10px 0; cursor: pointer; list-style: none; opacity: .75; }
+  .help summary::-webkit-details-marker { display: none; }
+  .help summary::after { content: ' ›'; }
+  .help[open] summary::after { content: ' ⌄'; }
+  .item { cursor: pointer; text-transform: none; }
   .saved { font-size: 13px; color: #067A46; font-weight: 600; min-height: 18px; }
 </style>
 </head>
@@ -30,7 +37,7 @@
 
   <h2>Bring!</h2>
   <div id="bring" class="status">Laden…</div>
-  <label for="list" style="font-size:13px;font-weight:600">Lijst voor "zelf in huis"</label>
+  <div class="field">Lijst voor "zelf in huis"</div>
   <select id="list"></select>
 
   <h2>Altijd in huis</h2>
@@ -43,12 +50,13 @@
   <button id="save">Opslaan</button>
   <div class="saved" id="saved"></div>
 
-  <h2>Gegevens voor de maker</h2>
-  <p>Klopt er iets niet? Haal de gegevens op die HelloFresh terugstuurt en stuur ze door. Namen, adressen, e-mail en tokens worden weggelaten.</p>
-  <button id="load">Gegevens ophalen</button>
-  <button id="retry" class="alt">Chrome-verbinding opnieuw proberen</button>
-  <button id="copy" class="alt">Kopiëren</button>
-  <pre id="out">Nog niets opgehaald.</pre>
+  <details class="help">
+    <summary>Hulp bij problemen</summary>
+    <p>Klopt er iets niet? Haal de gegevens op die HelloFresh terugstuurt en stuur ze naar de maker. Namen, adressen, e-mail en tokens worden weggelaten.</p>
+    <button id="load">Gegevens ophalen</button>
+    <button id="copy" class="alt">Kopiëren</button>
+    <pre id="out">Nog niets opgehaald.</pre>
+  </details>
 
 <script>
   function onHomeyReady(Homey) {
@@ -58,13 +66,16 @@
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
     function drawItems() {
-      el('items').innerHTML = items.length ? items.map((it, i) => `<label class="item ${it.checked ? 'on' : ''}">
-        <input type="checkbox" data-i="${i}" ${it.checked ? 'checked' : ''}> <span>${esc(it.name)}</span></label>`).join('')
+      // Geen <label>: Homey zet labels in hoofdletters
+      el('items').innerHTML = items.length ? items.map((it, i) => `<div class="item ${it.checked ? 'on' : ''}" data-i="${i}">
+        <input type="checkbox" ${it.checked ? 'checked' : ''}> <span>${esc(it.name)}</span></div>`).join('')
         : '<p>Nog geen producten. Ze verschijnen zodra FreshBox je recepten heeft opgehaald.</p>';
-      el('items').querySelectorAll('input').forEach((cb) => cb.addEventListener('change', () => {
-        items[cb.dataset.i].checked = cb.checked;
-        cb.parentElement.classList.toggle('on', cb.checked);
-      }));
+      el('items').querySelectorAll('.item').forEach((row) => {
+        const cb = row.querySelector('input');
+        const set = (on) => { items[row.dataset.i].checked = on; cb.checked = on; row.classList.toggle('on', on); };
+        row.addEventListener('click', (e) => { if (e.target !== cb) set(!cb.checked); });
+        cb.addEventListener('change', () => set(cb.checked));
+      });
     }
 
     function draw(data) {
@@ -117,12 +128,6 @@
       el('out').textContent = 'Ophalen…';
       Homey.api('GET', '/diagnose', null, (err, data) => {
         el('out').textContent = err ? `Fout: ${err.message || err}` : JSON.stringify(data, null, 2);
-      });
-    });
-    el('retry').addEventListener('click', () => {
-      el('out').textContent = 'Chrome-verbinding starten… (kan tot een minuut duren)';
-      Homey.api('POST', '/retry-chrome', {}, (err, data) => {
-        el('out').textContent = err ? `Fout: ${err.message || err}` : `Verbinding: ${data.connection}`;
       });
     });
     el('copy').addEventListener('click', async () => {

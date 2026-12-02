@@ -33,20 +33,8 @@ class FreshBoxDriver extends Homey.Driver {
     this.log('FreshBox-driver gestart');
   }
 
-  /** Gedeeld door koppelen en herstellen: inloggen met de link uit de mail */
+  /** Gedeeld door koppelen en herstellen: inloggen met e-mailadres en wachtwoord */
   _loginHandlers(session, onDone) {
-    let api = null;
-    let pending = null;
-
-    session.setHandler('start_login', async ({ email, country }) => {
-      const mail = String(email || '').trim();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw new Error(this.homey.__('pair.bad_email'));
-      api = new HelloFreshApi({ country, log: this.log.bind(this) });
-      const publicId = await api.startLogin(mail);
-      pending = { email: mail, publicId, country: api.country };
-      return true;
-    });
-
     // Inloggen met e-mailadres en wachtwoord
     session.setHandler('password_login', async ({ email, password, country }) => {
       const mail = String(email || '').trim();
@@ -83,40 +71,6 @@ class FreshBoxDriver extends Homey.Driver {
     session.setHandler('browser_log', async (log) => {
       this.homey.settings.set('browserLogin', { at: new Date().toISOString(), result: 'niet gelukt via de telefoon', log });
       return true;
-    });
-
-    // Inloggen met de code van de HelloFresh-website (als inloggen vanaf Homey geblokkeerd wordt)
-    session.setHandler('token_login', async ({ code, country }) => {
-      const tokenApi = new HelloFreshApi({ country, log: this.log.bind(this) });
-      tokenApi.useWebsiteCode(code);
-      // Meteen een eigen sleutel ophalen. Een verversingssleutel werkt maar één keer: zo zitten
-      // Safari en Homey elkaar niet in de weg (Safari vraagt dan zelf om opnieuw in te loggen).
-      if (tokenApi.refreshToken) {
-        try {
-          await tokenApi.refresh();
-        } catch (err) {
-          this.error('Verversen na plakken mislukt', err.detail || err.message);
-          if (err.auth) throw new Error('Deze code is al gebruikt of verlopen. Open hellofresh.nl opnieuw in Safari, tik op de bladwijzer en plak de nieuwe code.');
-          throw err;
-        }
-      }
-      let info = {};
-      try {
-        info = await tokenApi.getCustomerInfo() || {};
-      } catch (err) {
-        if (err.auth) throw new Error('HelloFresh accepteert deze code niet (meer). Log opnieuw in op de website en kopieer een nieuwe code.');
-        this.error('Klantgegevens ophalen mislukt', err.message);
-      }
-      const email = info.email || info.username || '';
-      return onDone({ tokens: { accessToken: tokenApi.accessToken, refreshToken: tokenApi.refreshToken }, info, pending: { email, country: tokenApi.country } });
-    });
-
-    session.setHandler('finish_login', async ({ link }) => {
-      if (!api || !pending) throw new Error(this.homey.__('pair.start_first'));
-      const tokens = await api.finishLogin(link, pending);
-      let info = {};
-      try { info = await api.getCustomerInfo() || {}; } catch (err) { this.error('Klantgegevens ophalen mislukt', err.message); }
-      return onDone({ tokens, info, pending });
     });
   }
 

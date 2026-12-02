@@ -8,7 +8,6 @@ const WIDGETS = ['this_week', 'next_week', 'delivery_live', 'countdown', 'menu_d
 class FreshBoxApp extends Homey.App {
 
   async onInit() {
-    require('./lib/http').init(this.homey.settings, this.log.bind(this), this.homey.manifest.version);
     for (const id of WIDGETS) {
       try {
         this.homey.dashboards.getWidget(id)
@@ -55,18 +54,24 @@ class FreshBoxApp extends Homey.App {
     } catch (err) {
       throw new Error(`${this.homey.__('bring.failed')}: ${err.message}`);
     }
+    // Namen uit het recept koppelen aan producten uit de Bring!-catalogus (oudere Bring!-app: zoals ze zijn)
+    let matched = items.map((input) => ({ input, name: input, spec: '' }));
+    try {
+      const res = await this.bring.post('/match', { items, listUuid: listUuid || undefined });
+      if (Array.isArray(res) && res.length === items.length) matched = res;
+    } catch (err) {
+      this.log('Bring!-catalogus niet beschikbaar, namen blijven zoals in het recept:', err.message);
+    }
     const added = [];
-    for (const item of items) {
-      if (current.includes(item.toLowerCase())) continue;
-      await this.bring.post('/action', { action: 'add', item, spec, listUuid: listUuid || undefined });
-      current.push(item.toLowerCase());
-      added.push(item);
+    for (const m of matched) {
+      const key = String(m.name || '').toLowerCase();
+      if (!key || current.includes(key)) continue;
+      const fullSpec = [m.spec, spec].filter(Boolean).join(' · ');
+      await this.bring.post('/action', { action: 'add', item: m.name, spec: fullSpec, listUuid: listUuid || undefined });
+      current.push(key);
+      added.push(m.spec ? `${m.name} (${m.spec})` : m.name);
     }
     return added;
-  }
-
-  async onUninit() {
-    require('./lib/http').stop();
   }
 
   /** Status van de Bring!-app voor de instellingenpagina */
@@ -101,14 +106,6 @@ class FreshBoxApp extends Homey.App {
     if (!box) throw new Error('Nog geen HelloFresh-account gekoppeld');
     await box.savePantrySettings(body || {});
     return this.apiGetSettings();
-  }
-
-  async apiRetryChrome() {
-    const http = require('./lib/http');
-    http.retry();
-    const box = this.getBox();
-    if (box) await box.poll(true).catch(() => {});
-    return { connection: http.transportInfo() };
   }
 
   async apiDiagnose() {
