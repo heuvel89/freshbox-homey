@@ -2,7 +2,7 @@
 
 const Homey = require('homey');
 
-const BRING_APP = 'nl.homeyapps.bringlist';
+const BRING_APP = 'nl.heuvel89.bring';
 const WIDGETS = ['this_week', 'next_week', 'delivery_live', 'countdown', 'menu_deadline', 'box_outside', 'pantry', 'weeks', 'statusbar'];
 
 class FreshBoxApp extends Homey.App {

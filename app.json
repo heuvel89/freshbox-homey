@@ -41,7 +41,7 @@
   },
   "brandColor": "#067A46",
   "permissions": [
-    "homey:app:nl.homeyapps.bringlist"
+    "homey:app:nl.heuvel89.bring"
   ],
   "images": {
     "small": "/assets/images/small.png",
