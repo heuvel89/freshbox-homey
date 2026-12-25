@@ -11,5 +11,8 @@
   "bring": {
     "not_installed": "De app Bring! Boodschappenlijst staat niet op deze Homey",
     "failed": "Bring! reageert niet"
+  },
+  "settings": {
+    "lang": "nl"
   }
 }

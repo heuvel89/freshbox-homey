@@ -1,8 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-<path d="M50 30 L84 46 L84 78 L50 94 L16 78 L16 46 Z" fill="#067A46"/>
-<path d="M16 46 L50 62 L84 46" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-<path d="M50 62 L50 94" stroke="#fff" stroke-width="4"/>
-<path d="M33 38 L67 54" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>
-<path d="M50 30 C46 18 52 8 66 6 C68 20 62 29 50 30 Z" fill="#99CC33"/>
-<path d="M50 30 C54 22 58 16 63 11" fill="none" stroke="#067A46" stroke-width="2.5" stroke-linecap="round"/>
+<defs><mask id="m"><rect width="100" height="100" fill="#fff"/><path d="M32 47 L58 58 L58 82 L32 94 L6 82 L6 58 Z" fill="#000" stroke="#000" stroke-width="12" stroke-linejoin="round"/></mask></defs>
+<g mask="url(#m)" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<rect x="40" y="8" width="54" height="64" rx="8"/>
+<path d="M52 24 H82 M52 38 H82 M52 52 H74"/>
+</g>
+<g fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M32 47 L58 58 L58 82 L32 94 L6 82 L6 58 Z"/>
+<path d="M6 58 L32 69 L58 58 M32 69 L32 94"/>
+</g>
+<path d="M32 47 C29 37 21 29 9 28 C8 41 18 48 32 47 Z" fill="#000"/>
 </svg>

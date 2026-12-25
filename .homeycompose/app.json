@@ -51,7 +51,7 @@
   "author": {
     "name": "heuvel89"
   },
-  "support": "https://github.com/heuvel89/freshbox-homey/issues",
+  "support": "mailto:heuvel89.dev@gmail.com",
   "source": "https://github.com/heuvel89/freshbox-homey",
   "api": {
     "diagnose": {
@@ -66,5 +66,6 @@
       "method": "POST",
       "path": "/settings"
     }
-  }
+  },
+  "homeyCommunityTopicId": 163816
 }
