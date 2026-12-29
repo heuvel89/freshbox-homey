@@ -794,6 +794,74 @@
             "filter": "driver_id=freshbox"
           }
         ]
+      },
+      {
+        "id": "menu_today_at",
+        "title": {
+          "en": "Menu choice closes today, at …",
+          "nl": "Menu kiezen sluit vandaag, om …"
+        },
+        "titleFormatted": {
+          "en": "Menu choice closes today, at [[time]]",
+          "nl": "Menu kiezen sluit vandaag, om [[time]]"
+        },
+        "hint": {
+          "en": "Only on the day of the deadline, not in a skipped week.",
+          "nl": "Alleen op de dag van de deadline, niet in een overgeslagen week."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=freshbox"
+          },
+          {
+            "type": "time",
+            "name": "time",
+            "title": {
+              "en": "Time",
+              "nl": "Tijd"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "week",
+            "type": "number",
+            "title": {
+              "en": "Week",
+              "nl": "Week"
+            },
+            "example": 1
+          },
+          {
+            "name": "deadline",
+            "type": "string",
+            "title": {
+              "en": "Deadline",
+              "nl": "Deadline"
+            },
+            "example": "wo 30 dec 23:59"
+          }
+        ]
+      },
+      {
+        "id": "read_stop",
+        "title": {
+          "en": "Stop reading aloud",
+          "nl": "Voorlezen stoppen"
+        },
+        "hint": {
+          "en": "When you tap the speaker again while it reads via a flow.",
+          "nl": "Als je nog een keer op de speaker tikt terwijl hij via een flow voorleest."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=freshbox"
+          }
+        ]
       }
     ],
     "conditions": [
@@ -1531,6 +1599,31 @@
             "nl": "Piepen als de kookwekker klaar is"
           },
           "value": true
+        },
+        {
+          "id": "speech",
+          "type": "dropdown",
+          "title": {
+            "en": "Read aloud via",
+            "nl": "Voorlezen via"
+          },
+          "value": "auto",
+          "values": [
+            {
+              "id": "auto",
+              "title": {
+                "en": "This tablet (if possible), otherwise a flow",
+                "nl": "Deze tablet (als dat kan), anders een flow"
+              }
+            },
+            {
+              "id": "flow",
+              "title": {
+                "en": "Always via a flow",
+                "nl": "Altijd via een flow"
+              }
+            }
+          ]
         }
       ],
       "api": {

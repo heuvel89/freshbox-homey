@@ -58,7 +58,8 @@
     const dark = cls === 'g';
     const slotTxt = w.slot ? (w.slot.to ? `${w.slot.from} – ${w.slot.to}` : `vanaf ${w.slot.from}`) : '';
     const isNext = d.nextBox && d.nextBox.week === w.week;
-    const slot = isNext && d.eta ? `Verwacht om ${d.eta}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}` : (slotTxt || 'Tijdvak nog onbekend');
+    const slot = isNext && d.state === 'delivered' ? `Bezorgd${d.deliveredAt ? ` om ${d.deliveredAt}` : ''}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}`
+      : (isNext && d.eta ? `Verwacht om ${d.eta}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}` : (slotTxt || 'Tijdvak nog onbekend'));
     const rows = (w.recipes || []).map((r, i) => `<div style="display:flex;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:14px;padding:7px">
         ${thumb(r, i, 42)}<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.quantity > 1 ? `${r.quantity}× ` : ''}${esc(r.name)}</div>
         <div style="font-size:12px;opacity:.7">${esc(mins(r))}</div></div></div>`).join('');
@@ -148,7 +149,7 @@
     let big;
     let small;
     if (d.state === 'delivered') {
-      big = `Bezorgd${d.liveAt ? ` om ${esc(d.liveAt)}` : ''}`;
+      big = `Bezorgd${d.deliveredAt ? ` om ${esc(d.deliveredAt)}` : ''}`;
       small = d.outsideSince ? 'Je box staat buiten' : 'Eet smakelijk!';
     } else if (d.eta) {
       big = `Verwacht ${esc(d.eta)}`;

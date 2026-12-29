@@ -472,6 +472,8 @@ class FreshBoxDevice extends Homey.Device {
 
     await this._cookReminder(today, minutes).catch(this.error);
 
+    await this._menuTodayAt(today, now).catch(this.error);
+
     // Menu kiezen sluit over x uur (op het hele uur)
     const menu = s.menuOpen;
     if (menu && menu.deadline) {
@@ -483,6 +485,25 @@ class FreshBoxDevice extends Homey.Device {
         this._trigger('menu_closes_in', { week: menu.weekNo || 0, deadline: menu.label }, { hours: hoursLeft });
       }
     }
+  }
+
+  /** "Menu kiezen sluit vandaag, om [tijd]": alleen op de dag van de deadline, op de tijden uit je flows */
+  async _menuTodayAt(today, now) {
+    const menu = this.summary && this.summary.menuOpen;
+    if (!menu || !menu.deadline) return;
+    const deadline = new Date(menu.deadline);
+    if (deadline.getTime() <= now.getTime() || localDate(deadline, this.tz) !== today) return;
+    const hm = localTime(now, this.tz);
+    const mark = `${menu.week}:${hm}`;
+    if (this._lastMenuTodayMark === mark) return;
+    let times = [];
+    try {
+      const list = await this.homey.flow.getDeviceTriggerCard('menu_today_at').getArgumentValues(this);
+      times = (list || []).map((a) => a && a.time).filter(Boolean);
+    } catch (err) { times = []; }
+    if (!times.includes(hm)) return;
+    this._lastMenuTodayMark = mark;
+    this._trigger('menu_today_at', { week: menu.weekNo || 0, deadline: menu.label || '' }, { time: hm });
   }
 
   /* ---------- voor flowkaarten en widgets ---------- */
@@ -607,6 +628,7 @@ class FreshBoxDevice extends Homey.Device {
       eta: this._eta(s.nextBox),
       stops: s.nextBox && s.nextBox.live && this._eta(s.nextBox) ? s.nextBox.live.stops : null,
       liveAt: live.at ? localTime(new Date(live.at), this.tz) : null,
+      deliveredAt: key === 'delivered' ? ((s.nextBox && s.nextBox.live && s.nextBox.live.deliveredAt) || (live.at ? localTime(new Date(live.at), this.tz) : null)) : null,
       outsideSince: this.isBoxOutside() ? localTime(new Date(live.outsideSince), this.tz) : null,
       withinSlot: this.isWithinSlot(),
       now: localTime(new Date(), this.tz),
@@ -746,6 +768,11 @@ class FreshBoxDevice extends Homey.Device {
     } catch (err) { flows = null; }
     this._trigger('read_step', { recipe: String(recipe || ''), step: Number(step) || 0, text: String(text || '') });
     return { flows };
+  }
+
+  readStop() {
+    this._trigger('read_stop');
+    return true;
   }
 
   /* kookwekker: loopt in de app, dus ook als het scherm uit gaat */

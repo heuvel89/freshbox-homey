@@ -60,7 +60,8 @@ JS_COMMON = r"""
     const dark = cls === 'g';
     const slotTxt = w.slot ? (w.slot.to ? `${w.slot.from} – ${w.slot.to}` : `vanaf ${w.slot.from}`) : '';
     const isNext = d.nextBox && d.nextBox.week === w.week;
-    const slot = isNext && d.eta ? `Verwacht om ${d.eta}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}` : (slotTxt || 'Tijdvak nog onbekend');
+    const slot = isNext && d.state === 'delivered' ? `Bezorgd${d.deliveredAt ? ` om ${d.deliveredAt}` : ''}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}`
+      : (isNext && d.eta ? `Verwacht om ${d.eta}${slotTxt ? ` · tijdvak ${slotTxt}` : ''}` : (slotTxt || 'Tijdvak nog onbekend'));
     const rows = (w.recipes || []).map((r, i) => `<div style="display:flex;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:14px;padding:7px">
         ${thumb(r, i, 42)}<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.quantity > 1 ? `${r.quantity}× ` : ''}${esc(r.name)}</div>
         <div style="font-size:12px;opacity:.7">${esc(mins(r))}</div></div></div>`).join('');
@@ -179,7 +180,7 @@ WIDGETS = {
     let big;
     let small;
     if (d.state === 'delivered') {
-      big = `Bezorgd${d.liveAt ? ` om ${esc(d.liveAt)}` : ''}`;
+      big = `Bezorgd${d.deliveredAt ? ` om ${esc(d.deliveredAt)}` : ''}`;
       small = d.outsideSince ? 'Je box staat buiten' : 'Eet smakelijk!';
     } else if (d.eta) {
       big = `Verwacht ${esc(d.eta)}`;
@@ -200,8 +201,9 @@ WIDGETS = {
     const b = d.nextBox;
     if (!b) return `<div class="t lime"><div class="lab">Aftellen</div><div class="msg">Geen box gepland</div></div>`;
     const n = b.daysUntil;
-    const big = n === 0 ? 'Vandaag!' : n;
-    const text = n === 0 ? (d.eta ? `verwacht om ${esc(d.eta)}` : d.slotText ? `tussen ${esc(d.slotText)}` : 'je box komt vandaag') : n === 1 ? 'dag tot je box' : 'dagen tot je box';
+    const done = n === 0 && d.state === 'delivered';
+    const big = done ? 'Bezorgd!' : (n === 0 ? 'Vandaag!' : n);
+    const text = done ? (d.deliveredAt ? `om ${esc(d.deliveredAt)}` : 'je box is er') : n === 0 ? (d.eta ? `verwacht om ${esc(d.eta)}` : d.slotText ? `tussen ${esc(d.slotText)}` : 'je box komt vandaag') : n === 1 ? 'dag tot je box' : 'dagen tot je box';
     return `<div class="t lime"><div class="lab">Aftellen<span class="pill dark">${esc(b.label)}</span></div>
       <div style="font-size:${n === 0 ? 40 : 64}px;font-weight:800;line-height:1;margin-top:auto">${big}</div>
       <div style="font-size:15px;font-weight:700">${text}</div></div>`;

@@ -23,8 +23,20 @@
       },
       "value": "single",
       "values": [
-        { "id": "single", "title": { "en": "Everything on one screen", "nl": "Alles op één scherm" } },
-        { "id": "tabs", "title": { "en": "With tabs", "nl": "Met tabjes" } }
+        {
+          "id": "single",
+          "title": {
+            "en": "Everything on one screen",
+            "nl": "Alles op één scherm"
+          }
+        },
+        {
+          "id": "tabs",
+          "title": {
+            "en": "With tabs",
+            "nl": "Met tabjes"
+          }
+        }
       ]
     },
     {
@@ -35,11 +47,45 @@
         "nl": "Piepen als de kookwekker klaar is"
       },
       "value": true
+    },
+    {
+      "id": "speech",
+      "type": "dropdown",
+      "title": {
+        "en": "Read aloud via",
+        "nl": "Voorlezen via"
+      },
+      "value": "auto",
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "en": "This tablet (if possible), otherwise a flow",
+            "nl": "Deze tablet (als dat kan), anders een flow"
+          }
+        },
+        {
+          "id": "flow",
+          "title": {
+            "en": "Always via a flow",
+            "nl": "Altijd via een flow"
+          }
+        }
+      ]
     }
   ],
   "api": {
-    "getData": { "method": "GET", "path": "/" },
-    "recipe": { "method": "GET", "path": "/recipe" },
-    "action": { "method": "POST", "path": "/action" }
+    "getData": {
+      "method": "GET",
+      "path": "/"
+    },
+    "recipe": {
+      "method": "GET",
+      "path": "/recipe"
+    },
+    "action": {
+      "method": "POST",
+      "path": "/action"
+    }
   }
 }

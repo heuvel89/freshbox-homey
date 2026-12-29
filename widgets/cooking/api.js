@@ -24,6 +24,7 @@ module.exports = {
       case 'persons': return device.setPersons(body.persons);
       case 'cook': return device.cookingStarted(body.recipe);
       case 'read': return device.readStep({ recipe: body.recipe, step: body.step, text: body.text });
+      case 'read_stop': return device.readStop();
       case 'timer': return device.startCookTimer({ minutes: body.minutes, recipe: body.recipe, step: body.step });
       case 'timer_stop': return device.stopCookTimer();
       default: throw new Error('Onbekende actie');

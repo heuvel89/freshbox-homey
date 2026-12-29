@@ -79,7 +79,8 @@
 <div id="root"><div class="w"><div class="msg">Laden…</div></div></div>
 <script>
 (function () {
-  let H = null; let deviceId = null; let layout = 'single'; let beep = true;
+  let H = null; let deviceId = null; let layout = 'single'; let beep = true; let speechMode = 'auto';
+  let speech = 'idle'; let flowReadUntil = 0;
   let data = null; let cook = null; let view = 'list'; let rid = null; let step = 0; let tab = 'ing';
   let timerEnd = 0; let tickTimer = null; let audio = null;
   const root = () => document.getElementById('root');
@@ -108,6 +109,64 @@
   }
   document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
   document.addEventListener('mousedown', unlockAudio, { once: true });
+
+  /* ---------- voorlezen: op de tablet zelf (afspelen/pauze), anders via een flow ---------- */
+  const tts = () => (speechMode !== 'flow' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') ? window.speechSynthesis : null;
+  function speakIcon() {
+    if (speech === 'playing') return '⏸';
+    if (speech === 'paused') return '▶';
+    if (speech === 'flow' && Date.now() < flowReadUntil) return '⏹';
+    return '🔊';
+  }
+  function setSpeech(st) {
+    speech = st;
+    const b = root().querySelector('.spk');
+    if (b) b.textContent = speakIcon();
+  }
+  function stopSpeech() {
+    const t = tts();
+    if (t && (speech === 'playing' || speech === 'paused')) { try { t.cancel(); } catch (e) { /* */ } }
+    if (speech === 'flow' && Date.now() < flowReadUntil) act('read_stop').catch(() => {});
+    flowReadUntil = 0;
+    speech = 'idle';
+  }
+  function readAloud(s, btn) {
+    const t = tts();
+    if (t && speech === 'playing') { t.pause(); setSpeech('paused'); return; }
+    if (t && speech === 'paused') { t.resume(); setSpeech('playing'); return; }
+    if (speech === 'flow' && Date.now() < flowReadUntil) { stopSpeech(); setSpeech('idle'); return; }
+    const text = `Stap ${step + 1}. ${s.text}`;
+    if (t) {
+      try {
+        t.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'nl-NL'; u.rate = 0.95;
+        const nl = (t.getVoices() || []).find((v) => /^nl/i.test(v.lang));
+        if (nl) u.voice = nl;
+        let started = false;
+        u.onstart = () => { started = true; setSpeech('playing'); };
+        u.onend = () => setSpeech('idle');
+        u.onerror = () => { if (!started) viaFlow(s, btn); else setSpeech('idle'); };
+        t.speak(u);
+        setSpeech('playing');
+        // Geen geluid na 2 seconden? Dan kan deze tablet het niet: via de flow
+        setTimeout(() => { if (!started && speech === 'playing' && !t.speaking) { try { t.cancel(); } catch (e) { /* */ } viaFlow(s, btn); } }, 2000);
+        return;
+      } catch (e) { /* valt terug op de flow */ }
+    }
+    viaFlow(s, btn);
+  }
+  function viaFlow(s, btn) {
+    const words = s.text.split(/\s+/).length;
+    flowReadUntil = Date.now() + Math.max(4000, words * 420);
+    setSpeech('flow');
+    setTimeout(() => { if (speech === 'flow' && Date.now() >= flowReadUntil) setSpeech('idle'); }, flowReadUntil - Date.now() + 100);
+    if (btn) btn.classList.add('busy');
+    act('read', { recipe: cook.name, step: step + 1, text: s.text })
+      .then((res) => { if (res && res.flows === 0) { flowReadUntil = 0; setSpeech('idle'); flash('Maak eerst een flow met de kaart "Stap voorlezen"'); } })
+      .catch((e) => { flowReadUntil = 0; setSpeech('idle'); flash(e.message || 'Voorlezen mislukt'); })
+      .finally(() => { const b = root().querySelector('.spk'); if (b) b.classList.remove('busy'); });
+  }
 
   /* ---------- kookwekker ---------- */
   function setTimer(t) {
@@ -209,7 +268,7 @@
     const need = withNeed && ings.length ? `<div class="need"><div class="h">Nodig in deze stap</div>${ings.map((i) => `<div class="r"><b>${esc(i.name)}</b><span>${esc(amount(i.id))}</span></div>`).join('')}</div>` : '';
     const timer = timerEnd ? '' : (s.minutes ? `<button class="timer" data-x="timer" data-m="${s.minutes}">⏱ Kookwekker ${s.minutes} min</button>` : '');
     return `${s.image ? `<div class="simg" style="background-image:url('${esc(s.image)}')"></div>` : ''}
-      <div class="sn"><span class="n">Stap ${step + 1} van ${steps.length}</span><span class="bars">${bars}</span><button class="spk" data-x="read" aria-label="Voorlezen">🔊</button></div>
+      <div class="sn"><span class="n">Stap ${step + 1} van ${steps.length}</span><span class="bars">${bars}</span><button class="spk" data-x="read" aria-label="Voorlezen">${speakIcon()}</button></div>
       <div class="txt">${highlight(s.text, cook.ingredients || [])}</div>${need}${timer}`;
   }
 
@@ -294,6 +353,7 @@
   async function onButton(b) {
     const x = b.dataset.x;
     const steps = (cook && cook.steps) || [];
+    if (['back', 'prev', 'next'].includes(x)) stopSpeech();
     if (x === 'back') { view = 'list'; cook = null; render(); return; }
     if (x === 'prev') { step = Math.max(layout === 'tabs' ? 0 : -1, step - 1); render(); scrollTop(); return; }
     if (x === 'next') { step = Math.min(steps.length - 1, step + 1); render(); scrollTop(); return; }
@@ -304,13 +364,7 @@
     }
     if (x === 'read') {
       const s = steps[step];
-      if (s) {
-        b.classList.add('busy');
-        act('read', { recipe: cook.name, step: step + 1, text: s.text })
-          .then((res) => { if (res && res.flows === 0) flash('Maak eerst een flow met de kaart "Stap voorlezen"'); })
-          .catch((e) => flash(e.message || 'Voorlezen mislukt'))
-          .finally(() => b.classList.remove('busy'));
-      }
+      if (s) readAloud(s, b);
       return;
     }
     if (x === 'timer') {
@@ -387,6 +441,8 @@
     deviceId = st.device && st.device.id ? st.device.id : null;
     layout = st.layout === 'tabs' ? 'tabs' : 'single';
     beep = st.beep !== false;
+    speechMode = st.speech === 'flow' ? 'flow' : 'auto';
+    try { if (tts()) tts().getVoices(); } catch (e) { /* */ }
     load().then(() => Homey.ready({ height: 600 }));
     setInterval(() => { if (view === 'list') load(); }, 60000);
     try { Homey.on('update', () => { if (view === 'list') load(); }); } catch (e) { /* oudere Homey */ }

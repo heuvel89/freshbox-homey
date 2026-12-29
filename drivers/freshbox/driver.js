@@ -14,6 +14,7 @@ class FreshBoxDriver extends Homey.Driver {
     trig('slot_starts_in', ({ minutes }, state) => Number(minutes) === state.minutes);
     trig('menu_closes_in', ({ hours }, state) => Number(hours) === state.hours);
     trig('arrives_in', ({ minutes }, state) => Number(minutes) === state.minutes);
+    trig('menu_today_at', ({ time }, state) => time === state.time);
 
     // Voorwaarden
     cond('is_delivery_day', ({ device }) => device.isDeliveryDay());
