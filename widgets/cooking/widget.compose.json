@@ -1,0 +1,45 @@
+{
+  "name": {
+    "en": "Cooking",
+    "nl": "Koken"
+  },
+  "height": 600,
+  "transparent": true,
+  "settings": [
+    {
+      "id": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "HelloFresh account",
+        "nl": "HelloFresh-account"
+      }
+    },
+    {
+      "id": "layout",
+      "type": "dropdown",
+      "title": {
+        "en": "Layout",
+        "nl": "Weergave"
+      },
+      "value": "single",
+      "values": [
+        { "id": "single", "title": { "en": "Everything on one screen", "nl": "Alles op één scherm" } },
+        { "id": "tabs", "title": { "en": "With tabs", "nl": "Met tabjes" } }
+      ]
+    },
+    {
+      "id": "beep",
+      "type": "checkbox",
+      "title": {
+        "en": "Beep when the kitchen timer is done",
+        "nl": "Piepen als de kookwekker klaar is"
+      },
+      "value": true
+    }
+  ],
+  "api": {
+    "getData": { "method": "GET", "path": "/" },
+    "recipe": { "method": "GET", "path": "/recipe" },
+    "action": { "method": "POST", "path": "/action" }
+  }
+}

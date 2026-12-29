@@ -168,6 +168,50 @@
           "value": "HelloFresh"
         }
       ]
+    },
+    {
+      "type": "group",
+      "label": {
+        "en": "Cooking",
+        "nl": "Koken"
+      },
+      "children": [
+        {
+          "id": "cook_remind",
+          "type": "checkbox",
+          "label": {
+            "en": "Reminder to start cooking",
+            "nl": "Herinnering om te beginnen"
+          },
+          "value": false,
+          "hint": {
+            "en": "A notification when you have to start, based on the cooking time of tonight's recipe (pick the days in the Cooking widget).",
+            "nl": "Een melding als je moet beginnen, op basis van de kooktijd van het recept van vanavond (kies de dagen in de widget Koken)."
+          }
+        },
+        {
+          "id": "eat_time",
+          "type": "text",
+          "label": {
+            "en": "I want to eat at",
+            "nl": "Ik wil eten om"
+          },
+          "value": "18:00",
+          "hint": {
+            "en": "For example 18:00",
+            "nl": "Bijvoorbeeld 18:00"
+          }
+        },
+        {
+          "id": "cook_notify",
+          "type": "checkbox",
+          "label": {
+            "en": "Notification when the kitchen timer is done",
+            "nl": "Melding als de kookwekker klaar is"
+          },
+          "value": true
+        }
+      ]
     }
   ]
 }

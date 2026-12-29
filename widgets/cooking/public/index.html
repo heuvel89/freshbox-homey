@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+  :root { --g: #067A46; --lime: #99CC33; --sun: #FFD95A; --mint: #DFF1C7; --coral: #FF8A65; --pink: #FFE3DC; --ink: #222; --soft: #F4F6F7; --line: #ECEFF1; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: transparent; font-family: var(--homey-font-family, -apple-system, system-ui, sans-serif); color: var(--ink); }
+  #root { height: 600px; }
+  .w { height: 100%; border-radius: 22px; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+  .hd { background: var(--g); color: #fff; padding: 14px 16px 12px; position: relative; flex-shrink: 0; }
+  .hd .k { font-size: 11px; font-weight: 800; letter-spacing: .07em; opacity: .85; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hd .t { font-size: 19px; font-weight: 800; margin-top: 4px; line-height: 1.2; }
+  .back { background: rgba(255,255,255,.18); border: 0; color: #fff; font: inherit; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 5px 9px; cursor: pointer; }
+  .body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .msg { padding: 30px 20px; text-align: center; font-size: 14px; color: #666; }
+  /* lijst */
+  .cards { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .rc { background: var(--soft); border-radius: 16px; padding: 9px; display: flex; flex-wrap: wrap; gap: 11px; align-items: center; }
+  .im { width: 58px; height: 58px; border-radius: 12px; flex-shrink: 0; background: var(--mint) center/cover no-repeat; }
+  .rc .info { flex: 1; min-width: 0; }
+  .nm { font-size: 14px; font-weight: 700; line-height: 1.25; }
+  .mt { font-size: 12px; color: #777; margin-top: 3px; }
+  .tag { display: inline-block; font-size: 10px; font-weight: 800; background: var(--sun); color: #3A2E05; border-radius: 6px; padding: 2px 6px; margin-left: 4px; vertical-align: 2px; }
+  .days { display: flex; gap: 4px; width: 100%; }
+  .d { border: 0; font: inherit; font-size: 12px; font-weight: 700; padding: 6px 0; flex: 1; min-width: 0; border-radius: 7px; background: #E6E9EC; color: #666; cursor: pointer; text-align: center; line-height: 1.05; }
+  .d small { display: block; font-size: 9px; font-weight: 600; opacity: .8; }
+  .d.first { background: var(--g); color: #fff; }
+  .d.second { background: var(--sun); color: #3A2E05; }
+  .d.today { box-shadow: inset 0 0 0 2px var(--coral); }
+  .go { border: 0; font: inherit; background: var(--g); color: #fff; border-radius: 11px; padding: 9px 11px; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; align-self: center; }
+  .leg { display: flex; gap: 12px; padding: 10px 16px 0; font-size: 11px; font-weight: 600; color: #666; }
+  .leg span { display: flex; align-items: center; gap: 5px; } .leg b { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+  /* koken */
+  .seg { display: flex; margin: 10px 12px 4px; background: var(--soft); border-radius: 12px; padding: 3px; flex-shrink: 0; }
+  .seg button { flex: 1; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 700; padding: 8px; border-radius: 10px; color: #555; cursor: pointer; }
+  .seg button.on { background: #fff; color: var(--g); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .pers { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px 4px; font-size: 13px; font-weight: 600; color: #555; }
+  .pers .p { display: flex; align-items: center; gap: 8px; }
+  .pers button { border: 0; width: 30px; height: 30px; border-radius: 9px; background: var(--soft); color: var(--g); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
+  .ing { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .ing .am { margin-left: auto; font-weight: 600; color: #555; font-size: 14px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); flex-shrink: 0; }
+  .dot.own { background: var(--coral); }
+  .own-l { font-size: 10px; font-weight: 700; background: var(--pink); color: #C0392B; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  .simg { height: 150px; background: var(--mint) center/cover no-repeat; flex-shrink: 0; }
+  .sn { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 2px; gap: 8px; }
+  .sn .n { font-size: 13px; font-weight: 800; color: var(--g); }
+  .bars { display: flex; gap: 3px; flex: 1; justify-content: flex-end; }
+  .bars i { width: 14px; height: 5px; border-radius: 3px; background: #DDE2E6; } .bars i.on { background: var(--g); }
+  .spk { border: 0; width: 40px; height: 40px; border-radius: 12px; background: #E6F4EA; font-size: 19px; cursor: pointer; flex-shrink: 0; }
+  .txt { padding: 6px 16px 8px; font-size: 17px; line-height: 1.55; white-space: pre-line; }
+  .txt b { font-weight: 800; color: var(--g); background: #E6F4EA; border-radius: 5px; padding: 0 3px; }
+  .need { margin: 4px 14px 10px; background: var(--soft); border-radius: 14px; padding: 10px 12px; }
+  .need .h { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #777; margin-bottom: 4px; }
+  .need .r { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 1.9; }
+  .need .r b { color: var(--g); font-weight: 800; } .need .r span { color: #555; font-weight: 600; white-space: nowrap; }
+  .timer { margin: 0 14px 8px; border: 0; font: inherit; background: var(--sun); color: #3A2E05; border-radius: 12px; padding: 9px 13px; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .timer.run { background: var(--coral); color: #2E0E04; }
+  .nav { display: flex; gap: 10px; padding: 10px 12px 12px; flex-shrink: 0; border-top: 1px solid var(--line); }
+  .nav button { flex: 1; border: 0; font: inherit; border-radius: 14px; padding: 13px; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .prev { background: var(--soft); color: #333; } .next { background: var(--g); color: #fff; }
+  .nav button:disabled { opacity: .35; }
+  .bar { margin: 8px 12px 0; background: var(--coral); color: #2E0E04; border-radius: 12px; padding: 9px 12px; font-size: 14px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+  .bar button { border: 0; background: rgba(0,0,0,.12); font: inherit; font-size: 12px; font-weight: 800; border-radius: 9px; padding: 5px 9px; cursor: pointer; }
+  .busy { opacity: .55; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="root"><div class="w"><div class="msg">Laden…</div></div></div>
+<script>
+(function () {
+  let H = null; let deviceId = null; let layout = 'single'; let beep = true;
+  let data = null; let cook = null; let view = 'list'; let rid = null; let step = 0; let tab = 'ing';
+  let timerEnd = 0; let tickTimer = null; let audio = null;
+  const root = () => document.getElementById('root');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const q = (extra) => `?${deviceId ? `id=${encodeURIComponent(deviceId)}&` : ''}${extra || ''}`;
+  const api = (m, path, body) => H.api(m, path, body);
+  const act = (action, extra) => api('POST', '/action', { id: deviceId, action, ...extra });
+
+  /* ---------- geluid ---------- */
+  function unlockAudio() {
+    if (audio) return;
+    try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; }
+  }
+  function playBeep() {
+    if (!beep || !audio) return;
+    try {
+      audio.resume && audio.resume();
+      for (let i = 0; i < 4; i++) {
+        const o = audio.createOscillator(); const g = audio.createGain();
+        o.type = 'square'; o.frequency.value = 880;
+        const t = audio.currentTime + i * 0.45;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.32);
+      }
+    } catch (e) { /* geen geluid */ }
+  }
+  document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+  document.addEventListener('mousedown', unlockAudio, { once: true });
+
+  /* ---------- kookwekker ---------- */
+  function setTimer(t) {
+    timerEnd = t && t.left ? Date.now() + t.left * 1000 : 0;
+    if (tickTimer) clearInterval(tickTimer);
+    if (timerEnd) tickTimer = setInterval(onTick, 1000);
+  }
+  function onTick() {
+    const left = Math.round((timerEnd - Date.now()) / 1000);
+    if (left <= 0) { timerEnd = 0; clearInterval(tickTimer); tickTimer = null; playBeep(); render(); return; }
+    const el = document.getElementById('tleft');
+    if (el) el.textContent = mmss(left);
+  }
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  function timerBar() {
+    if (!timerEnd) return '';
+    const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+    return `<div class="bar"><span>⏱ Kookwekker <span id="tleft">${mmss(left)}</span></span><button data-x="tstop">Stop</button></div>`;
+  }
+
+  /* ---------- ingrediënten in de tekst vet ---------- */
+  function variants(name) {
+    const n = name.toLowerCase().replace(/\(.*?\)/g, '').trim();
+    const out = new Set([n]);
+    const words = n.split(/\s+/);
+    if (words.length > 1 && words[words.length - 1].length >= 4) out.add(words[words.length - 1]);
+    return [...out].filter((v) => v.length >= 2);
+  }
+  function highlight(text, names) {
+    let html = esc(text);
+    const list = [...new Set(names.flatMap(variants))].sort((a, b) => b.length - a.length).map((v) => esc(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!list.length) return html;
+    const re = new RegExp(`(^|[^\\p{L}>])(${list.join('|')})(?=$|[^\\p{L}])`, 'giu');
+    return html.replace(re, (m, pre, word) => `${pre}<b>${word}</b>`);
+  }
+  /** Korte namen in de stap: "kip" voor Kipdijfilet, "ui" voor Rode ui (alleen voor de ingrediënten van deze stap) */
+  function shortNames(text, ings) {
+    const words = (text.toLowerCase().match(/\p{L}+/gu) || []);
+    const out = [];
+    for (const i of ings) {
+      const parts = i.name.toLowerCase().replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean);
+      const last = parts[parts.length - 1];
+      if (last && parts.length > 1 && words.includes(last)) out.push(last);
+      for (const part of parts) {
+        if (part.length < 6) continue;
+        for (const w of words) if (w.length >= 3 && w.length < part.length && part.startsWith(w) && !['met', 'van', 'een', 'het', 'ger'].includes(w)) out.push(w);
+      }
+    }
+    return out;
+  }
+  const amount = (id) => {
+    const a = cook && cook.amounts && cook.amounts[id];
+    if (!a || (!a.amount && !a.unit)) return '';
+    return [a.amount, a.unit].filter(Boolean).join(' ');
+  };
+  function stepIngredients(s) {
+    const byId = Object.fromEntries((cook.ingredients || []).map((i) => [i.id, i]));
+    let list = (s.ingredients || []).map((id) => byId[id]).filter(Boolean);
+    if (!list.length) {
+      const low = s.text.toLowerCase();
+      list = (cook.ingredients || []).filter((i) => variants(i.name).some((v) => low.includes(v)));
+    }
+    return list;
+  }
+
+  /* ---------- schermen ---------- */
+  function header(k, t, back) {
+    return `<div class="hd"><div class="k"><span>${k}</span>${back ? '<button class="back" data-x="back">‹ Menu</button>' : ''}</div><div class="t">${esc(t)}</div></div>`;
+  }
+
+  function listView() {
+    if (!data) return `<div class="w"><div class="msg">Voeg eerst je HelloFresh-account toe in Homey</div></div>`;
+    if (data.loading) return `<div class="w"><div class="msg">Gegevens ophalen…</div></div>`;
+    const recipes = data.recipes || [];
+    const title = data.tonight ? 'Wat eten we vandaag?' : 'Menu van deze box';
+    const k = data.box ? `Menu · week ${esc(data.box.weekNo)}` : 'Menu';
+    if (!recipes.length) return `<div class="w">${header(k, title)}<div class="msg">Nog geen recepten voor deze box.</div></div>`;
+    const cards = recipes.map((r) => {
+      const days = (data.days || []).map((d) => {
+        const cls = r.plan.first === d.date ? 'first' : (r.plan.second === d.date ? 'second' : '');
+        return `<button class="d ${cls} ${d.date === data.today ? 'today' : ''}" data-day="${esc(d.date)}" data-r="${esc(r.id)}">${esc(d.short)}<small>${d.day}</small></button>`;
+      }).join('');
+      const tn = data.tonight && data.tonight.id === r.id ? `<span class="tag">VANAVOND · ${data.tonight.turn === 2 ? '2e' : '1e'} keer</span>` : '';
+      const meta = [r.minutes ? `${r.minutes} min` : '', r.quantity > 1 ? `${r.quantity}×` : ''].filter(Boolean).join(' · ');
+      return `<div class="rc"><div class="im" style="${r.image ? `background-image:url('${esc(r.image)}')` : ''}"></div>
+        <div class="info"><div class="nm">${esc(r.name)}${tn}</div><div class="mt">${esc(meta)}</div></div>
+        <button class="go" data-cook="${esc(r.id)}">Koken</button><div class="days">${days}</div></div>`;
+    }).join('');
+    return `<div class="w">${header(k, title)}${timerBar()}
+      <div class="leg"><span><b style="background:var(--g)"></b>1e keer</span><span><b style="background:var(--sun)"></b>2e keer</span><span style="margin-left:auto;color:#999">tik op een dag</span></div>
+      <div class="body"><div class="cards">${cards}</div></div></div>`;
+  }
+
+  function persons() {
+    return `<div class="pers"><span>Voor</span><div class="p"><button data-x="minus">−</button>${data.persons} ${data.persons === 1 ? 'persoon' : 'personen'}<button data-x="plus">+</button></div></div>`;
+  }
+
+  function ingredientList() {
+    return (cook.ingredients || []).map((i) => `<div class="ing"><span class="dot ${i.shipped ? '' : 'own'}"></span><span>${esc(i.name)}</span>${i.shipped ? '' : '<span class="own-l">zelf in huis</span>'}<span class="am">${esc(amount(i.id))}</span></div>`).join('');
+  }
+
+  function stepBlock(withNeed) {
+    const steps = cook.steps || [];
+    const s = steps[step];
+    if (!s) return '<div class="msg">Geen stappen gevonden voor dit recept.</div>';
+    const ings = stepIngredients(s);
+    const bars = steps.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('');
+    const need = withNeed && ings.length ? `<div class="need"><div class="h">Nodig in deze stap</div>${ings.map((i) => `<div class="r"><b>${esc(i.name)}</b><span>${esc(amount(i.id))}</span></div>`).join('')}</div>` : '';
+    const timer = timerEnd ? '' : (s.minutes ? `<button class="timer" data-x="timer" data-m="${s.minutes}">⏱ Kookwekker ${s.minutes} min</button>` : '');
+    return `${s.image ? `<div class="simg" style="background-image:url('${esc(s.image)}')"></div>` : ''}
+      <div class="sn"><span class="n">Stap ${step + 1} van ${steps.length}</span><span class="bars">${bars}</span><button class="spk" data-x="read" aria-label="Voorlezen">🔊</button></div>
+      <div class="txt">${highlight(s.text, [...(cook.ingredients || []).map((i) => i.name), ...shortNames(s.text, ings)])}</div>${need}${timer}`;
+  }
+
+  function cookView() {
+    const k = `Koken · ${data.persons} ${data.persons === 1 ? 'persoon' : 'personen'}`;
+    if (!cook) return `<div class="w">${header(k, (data.recipes.find((r) => r.id === rid) || {}).name || 'Recept', true)}<div class="msg">Recept ophalen…</div></div>`;
+    const steps = cook.steps || [];
+    let content; let nav;
+    if (layout === 'tabs') {
+      const seg = `<div class="seg"><button class="${tab === 'ing' ? 'on' : ''}" data-tab="ing">Ingrediënten</button><button class="${tab === 'steps' ? 'on' : ''}" data-tab="steps">Stappen</button></div>`;
+      content = seg + (tab === 'ing' ? `<div class="body">${persons()}${ingredientList()}</div>` : `<div class="body">${stepBlock(false)}</div>`);
+      nav = tab === 'steps' ? navButtons(step > 0, step < steps.length - 1) : '';
+    } else {
+      // Eerst een overzicht van alles wat je nodig hebt, daarna stap voor stap
+      if (step < 0) content = `<div class="body">${persons()}<div class="need" style="background:transparent;padding:0 2px;margin-bottom:0"><div class="h" style="padding:6px 14px 0">Wat heb je nodig</div></div>${ingredientList()}</div>`;
+      else content = `<div class="body">${stepBlock(true)}</div>`;
+      nav = navButtons(step > -1, step < steps.length - 1, step < 0 ? 'Begin met koken ›' : null);
+    }
+    return `<div class="w">${header(k, cook.name, true)}${timerBar()}${content}${nav}</div>`;
+  }
+
+  function navButtons(prev, next, nextText) {
+    return `<div class="nav"><button class="prev" data-x="prev" ${prev ? '' : 'disabled'}>‹ Vorige</button><button class="next" data-x="next" ${next ? '' : 'disabled'}>${nextText || 'Volgende ›'}</button></div>`;
+  }
+
+  function render() {
+    const keep = root().querySelector('.body');
+    const scroll = keep ? keep.scrollTop : 0;
+    root().innerHTML = view === 'cook' && data && !data.loading ? cookView() : listView();
+    const b = root().querySelector('.body');
+    if (b && view === 'list') b.scrollTop = scroll;
+    wire();
+  }
+
+  function busy(el, p) {
+    el.classList.add('busy');
+    return p.catch((e) => { el.textContent = e.message || 'Mislukt'; }).finally(() => el.classList.remove('busy'));
+  }
+
+  function wire() {
+    const r = root();
+    r.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => busy(b, act('day', { rid: b.dataset.r, date: b.dataset.day }).then(load))));
+    r.querySelectorAll('[data-cook]').forEach((b) => b.addEventListener('click', () => openCook(b.dataset.cook)));
+    r.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; if (step < 0) step = 0; render(); }));
+    r.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => onButton(b)));
+  }
+
+  async function onButton(b) {
+    const x = b.dataset.x;
+    const steps = (cook && cook.steps) || [];
+    if (x === 'back') { view = 'list'; cook = null; render(); return; }
+    if (x === 'prev') { step = Math.max(layout === 'tabs' ? 0 : -1, step - 1); render(); scrollTop(); return; }
+    if (x === 'next') { step = Math.min(steps.length - 1, step + 1); render(); scrollTop(); return; }
+    if (x === 'minus' || x === 'plus') {
+      const n = Math.max(1, Math.min(12, data.persons + (x === 'plus' ? 1 : -1)));
+      await busy(b, act('persons', { persons: n }).then(() => { data.persons = n; return fetchRecipe(); }));
+      return;
+    }
+    if (x === 'read') {
+      const s = steps[step];
+      if (s) busy(b, act('read', { recipe: cook.name, step: step + 1, text: s.text }));
+      return;
+    }
+    if (x === 'timer') {
+      unlockAudio();
+      const m = Number(b.dataset.m);
+      await busy(b, act('timer', { minutes: m, recipe: cook ? cook.name : '', step: step + 1 }).then(() => { setTimer({ left: m * 60 }); render(); }));
+      return;
+    }
+    if (x === 'tstop') { await busy(b, act('timer_stop').then(() => { setTimer(null); render(); })); }
+  }
+
+  function scrollTop() { const b = root().querySelector('.body'); if (b) b.scrollTop = 0; }
+
+  async function openCook(id) {
+    unlockAudio();
+    rid = id; view = 'cook'; cook = null; tab = 'ing'; step = layout === 'tabs' ? 0 : -1;
+    render();
+    const r = data.recipes.find((x) => x.id === id);
+    act('cook', { recipe: r ? r.name : '' }).catch(() => {});
+    await fetchRecipe();
+  }
+
+  async function fetchRecipe() {
+    try {
+      cook = await api('GET', `/recipe${q(`rid=${encodeURIComponent(rid)}`)}`);
+      if (cook && cook.persons) data.persons = cook.persons;
+    } catch (e) {
+      cook = { name: 'Recept', ingredients: [], steps: [], amounts: {} };
+      root().querySelector('.msg') && (root().querySelector('.msg').textContent = e.message || 'Recept ophalen mislukt');
+      return;
+    }
+    render();
+  }
+
+  async function load() {
+    try {
+      data = await api('GET', `/${q()}`);
+      if (data && !data.loading) setTimer(data.timer);
+    } catch (e) {
+      root().innerHTML = `<div class="w"><div class="msg">${esc(e.message || e)}</div></div>`;
+      return;
+    }
+    if (view === 'list') render();
+  }
+
+  window.onHomeyReady = function (Homey) {
+    H = Homey;
+    const st = Homey.getSettings() || {};
+    deviceId = st.device && st.device.id ? st.device.id : null;
+    layout = st.layout === 'tabs' ? 'tabs' : 'single';
+    beep = st.beep !== false;
+    load().then(() => Homey.ready({ height: 600 }));
+    setInterval(() => { if (view === 'list') load(); }, 60000);
+    try { Homey.on('update', () => { if (view === 'list') load(); }); } catch (e) { /* oudere Homey */ }
+    try {
+      Homey.on('cooktimer', (t) => {
+        if (!t) return;
+        if (t.state === 'started') { setTimer({ left: Math.round((t.end - Date.now()) / 1000) }); render(); }
+        if (t.state === 'stopped') { setTimer(null); render(); }
+        if (t.state === 'done') { if (timerEnd) { setTimer(null); playBeep(); render(); } }
+      });
+    } catch (e) { /* oudere Homey */ }
+  };
+})();
+</script>
+</body>
+</html>

@@ -342,6 +342,198 @@
         "en": "Choose Maintenance → Try to repair on the device and log in again.",
         "nl": "Kies bij het apparaat Onderhoud → Probeer te repareren en log opnieuw in."
       }
+    },
+    {
+      "id": "cooking_started",
+      "title": {
+        "en": "Cooking has started",
+        "nl": "Koken is gestart"
+      },
+      "hint": {
+        "en": "When you tap 'Cook' in the Cooking widget.",
+        "nl": "Als je in de widget Koken op 'Koken' tikt."
+      },
+      "tokens": [
+        {
+          "name": "recipe",
+          "type": "string",
+          "title": {
+            "en": "Recipe",
+            "nl": "Recept"
+          },
+          "example": "Romige kip-curry"
+        },
+        {
+          "name": "turn",
+          "type": "number",
+          "title": {
+            "en": "Time (1st or 2nd)",
+            "nl": "Keer (1e of 2e)"
+          },
+          "example": 1
+        }
+      ]
+    },
+    {
+      "id": "start_cooking",
+      "title": {
+        "en": "Time to start cooking",
+        "nl": "Tijd om te beginnen met koken"
+      },
+      "hint": {
+        "en": "Uses 'I want to eat at' in the device settings and the days you picked in the Cooking widget.",
+        "nl": "Gebruikt 'Ik wil eten om' in de apparaatinstellingen en de dagen die je in de widget Koken kiest."
+      },
+      "tokens": [
+        {
+          "name": "recipe",
+          "type": "string",
+          "title": {
+            "en": "Recipe",
+            "nl": "Recept"
+          },
+          "example": "Romige kip-curry"
+        },
+        {
+          "name": "minutes",
+          "type": "number",
+          "title": {
+            "en": "Cooking time (min)",
+            "nl": "Kooktijd (min)"
+          },
+          "example": 30
+        },
+        {
+          "name": "eat_time",
+          "type": "string",
+          "title": {
+            "en": "Eating time",
+            "nl": "Eettijd"
+          },
+          "example": "18:00"
+        },
+        {
+          "name": "turn",
+          "type": "number",
+          "title": {
+            "en": "Time (1st or 2nd)",
+            "nl": "Keer (1e of 2e)"
+          },
+          "example": 1
+        }
+      ]
+    },
+    {
+      "id": "read_step",
+      "title": {
+        "en": "Read a step aloud",
+        "nl": "Stap voorlezen"
+      },
+      "hint": {
+        "en": "When you tap the speaker in the Cooking widget. Use the text on a speaker, e.g. your HomePod.",
+        "nl": "Als je in de widget Koken op de speaker tikt. Gebruik de tekst op een speaker, bijvoorbeeld je HomePod."
+      },
+      "tokens": [
+        {
+          "name": "text",
+          "type": "string",
+          "title": {
+            "en": "Text of the step",
+            "nl": "Tekst van de stap"
+          },
+          "example": "Bak de kip 5 minuten."
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "title": {
+            "en": "Step",
+            "nl": "Stap"
+          },
+          "example": 3
+        },
+        {
+          "name": "recipe",
+          "type": "string",
+          "title": {
+            "en": "Recipe",
+            "nl": "Recept"
+          },
+          "example": "Romige kip-curry"
+        }
+      ]
+    },
+    {
+      "id": "cook_timer_started",
+      "title": {
+        "en": "Kitchen timer has started",
+        "nl": "Kookwekker is gestart"
+      },
+      "tokens": [
+        {
+          "name": "minutes",
+          "type": "number",
+          "title": {
+            "en": "Minutes",
+            "nl": "Minuten"
+          },
+          "example": 5
+        },
+        {
+          "name": "recipe",
+          "type": "string",
+          "title": {
+            "en": "Recipe",
+            "nl": "Recept"
+          },
+          "example": "Romige kip-curry"
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "title": {
+            "en": "Step",
+            "nl": "Stap"
+          },
+          "example": 3
+        }
+      ]
+    },
+    {
+      "id": "cook_timer_done",
+      "title": {
+        "en": "Kitchen timer has finished",
+        "nl": "Kookwekker is afgelopen"
+      },
+      "tokens": [
+        {
+          "name": "minutes",
+          "type": "number",
+          "title": {
+            "en": "Minutes",
+            "nl": "Minuten"
+          },
+          "example": 5
+        },
+        {
+          "name": "recipe",
+          "type": "string",
+          "title": {
+            "en": "Recipe",
+            "nl": "Recept"
+          },
+          "example": "Romige kip-curry"
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "title": {
+            "en": "Step",
+            "nl": "Stap"
+          },
+          "example": 3
+        }
+      ]
     }
   ],
   "conditions": [
@@ -435,6 +627,13 @@
       "title": {
         "en": "Box !{{has|has not}} been delivered today",
         "nl": "Box !{{is|is niet}} vandaag bezorgd"
+      }
+    },
+    {
+      "id": "cook_timer_running",
+      "title": {
+        "en": "Kitchen timer !{{is|is not}} running",
+        "nl": "Kookwekker !{{loopt|loopt niet}}"
       }
     }
   ],
@@ -650,6 +849,40 @@
           "example": 2
         }
       ]
+    },
+    {
+      "id": "cook_timer_start",
+      "title": {
+        "en": "Start kitchen timer",
+        "nl": "Kookwekker starten"
+      },
+      "titleFormatted": {
+        "en": "Start kitchen timer of [[minutes]] minutes",
+        "nl": "Kookwekker van [[minutes]] minuten starten"
+      },
+      "args": [
+        {
+          "type": "number",
+          "name": "minutes",
+          "title": {
+            "en": "Minutes",
+            "nl": "Minuten"
+          },
+          "min": 1,
+          "max": 240,
+          "placeholder": {
+            "en": "10",
+            "nl": "10"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cook_timer_stop",
+      "title": {
+        "en": "Stop kitchen timer",
+        "nl": "Kookwekker stoppen"
+      }
     }
   ]
 }

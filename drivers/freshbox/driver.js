@@ -22,6 +22,7 @@ class FreshBoxDriver extends Homey.Driver {
     cond('delivery_within', ({ device, days }) => device.deliveryWithin(Number(days)));
     cond('box_outside', ({ device }) => device.isBoxOutside());
     cond('delivered_today', ({ device }) => device.isDeliveredToday());
+    cond('cook_timer_running', ({ device }) => device.isCookTimerRunning());
 
     // Acties
     act('refresh', ({ device }) => device.poll(true));
@@ -29,6 +30,8 @@ class FreshBoxDriver extends Homey.Driver {
     act('box_inside', ({ device }) => device.boxInside());
     act('recipes_text', ({ device, which }) => device.recipesText(which));
     act('pantry_to_bring', ({ device, which }) => device.pantryToBring(which, 'flow'));
+    act('cook_timer_start', ({ device, minutes }) => device.startCookTimer({ minutes, recipe: '', step: 0 }));
+    act('cook_timer_stop', ({ device }) => device.stopCookTimer());
 
     this.log('FreshBox-driver gestart');
   }

@@ -4,6 +4,7 @@ const Homey = require('homey');
 const { HelloFreshApi } = require('../../lib/HelloFreshApi');
 const { getTracey } = require('../../lib/tracey');
 const { transportInfo } = require('../../lib/http');
+const { parseCooking, amountsFor } = require('../../lib/cooking');
 const {
   parseDeliveries, parseMenu, parseRecipe, pantryList, isAlwaysHave,
 } = require('../../lib/model');
@@ -37,6 +38,8 @@ class FreshBoxDevice extends Homey.Device {
 
     if (this.summary) await this._applyCapabilities().catch(this.error);
     this.tick = this.homey.setInterval(() => this._tick().catch(this.error), 60 * 1000);
+    this.cookCache = {};
+    this._restoreCookTimer();
     this.poll(true).catch(this.error);
   }
 
@@ -196,7 +199,9 @@ class FreshBoxDevice extends Homey.Device {
     // Welke weken hebben recepten nodig
     const thisWeek = byWeek(current) || (nextBoxWeek && daysBetween(today, nextBoxWeek.date) < 7 ? nextBoxWeek : null);
     const nextWeek = byWeek(shiftWeek(thisWeek ? thisWeek.week : current, 1));
-    const need = [...new Set([thisWeek, nextWeek, nextBoxWeek].filter((w) => w && !w.skipped).map((w) => w.week))];
+    // Box waarmee je nu kookt: de laatste die al binnen is (of vandaag komt)
+    const cookWeek = weeks.filter((w) => !w.skipped && w.date && w.date <= today).slice(-1)[0] || null;
+    const need = [...new Set([thisWeek, nextWeek, nextBoxWeek, cookWeek].filter((w) => w && !w.skipped).map((w) => w.week))];
     const recipes = {};
     for (const w of need) recipes[w] = await this._recipesFor(w, info);
 
@@ -255,6 +260,7 @@ class FreshBoxDevice extends Homey.Device {
       thisWeek: decorate(thisWeek),
       nextWeek: decorate(nextWeek),
       nextBox,
+      cookBox: decorate(cookWeek),
       menuOpen: open ? {
         week: open.week,
         weekNo: weekNumber(open.week),
@@ -464,6 +470,8 @@ class FreshBoxDevice extends Homey.Device {
       }
     }
 
+    await this._cookReminder(today, minutes).catch(this.error);
+
     // Menu kiezen sluit over x uur (op het hele uur)
     const menu = s.menuOpen;
     if (menu && menu.deadline) {
@@ -606,6 +614,217 @@ class FreshBoxDevice extends Homey.Device {
     };
   }
 
+
+  /* ---------- koken ---------- */
+
+  _cookBox() {
+    const s = this.summary;
+    if (!s) return null;
+    return s.cookBox || s.thisWeek || null;
+  }
+
+  /** De 7 eetdagen van een box: vanaf de bezorgdag */
+  _cookDays(box) {
+    if (!box || !box.date) return [];
+    const NAMES = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+    const [y, m, d] = box.date.split('-').map(Number);
+    const out = [];
+    for (let i = 0; i < 7; i++) {
+      const dt = new Date(Date.UTC(y, m - 1, d + i, 12));
+      out.push({ date: dt.toISOString().slice(0, 10), short: NAMES[dt.getUTCDay()], day: dt.getUTCDate() });
+    }
+    return out;
+  }
+
+  _plan() { return this.getStoreValue('cookPlan') || {}; }
+
+  /** Wat staat er vandaag op het menu: { recipe, turn: 1|2 } */
+  tonight(date = this._today()) {
+    const box = this._cookBox();
+    if (!box) return null;
+    const plan = this._plan()[box.week] || {};
+    for (const r of box.recipes || []) {
+      const p = plan[r.id] || {};
+      if (p.first === date) return { recipe: r, turn: 1 };
+      if (p.second === date) return { recipe: r, turn: 2 };
+    }
+    return null;
+  }
+
+  /** Tik op een dag: leeg -> groen (1e keer) of geel (2e keer); gevuld -> leeg */
+  async toggleCookDay(recipeId, date) {
+    const box = this._cookBox();
+    if (!box) throw new Error('Geen box om mee te koken');
+    if (!(box.recipes || []).some((r) => r.id === recipeId)) throw new Error('Onbekend recept');
+    if (!this._cookDays(box).some((d) => d.date === date)) throw new Error('Onbekende dag');
+    const all = this._plan();
+    const plan = { ...(all[box.week] || {}) };
+    const p = { ...(plan[recipeId] || {}) };
+    if (p.first === date) delete p.first;
+    else if (p.second === date) delete p.second;
+    else if (!p.first) p.first = date;
+    else if (!p.second) p.second = date;
+    else throw new Error('Dit recept staat al op twee dagen');
+    plan[recipeId] = p;
+    // Alleen de box van nu en de vorige bewaren
+    const keep = {};
+    keep[box.week] = plan;
+    await this.setStoreValue('cookPlan', keep);
+    this.homey.api.realtime('update', {}).catch(() => {});
+    return true;
+  }
+
+  async _cookRecipe(id) {
+    if (this.cookCache[id]) return this.cookCache[id];
+    const stored = this.getStoreValue('cook') || {};
+    if (stored[id] && stored[id].v === 1) {
+      this.cookCache[id] = stored[id];
+      return stored[id];
+    }
+    const cook = parseCooking(await this.api.getRecipe(id));
+    if (!cook) throw new Error('Recept niet gevonden');
+    cook.v = 1;
+    this.cookCache[id] = cook;
+    const keepIds = new Set(((this._cookBox() || {}).recipes || []).map((r) => r.id));
+    const next = {};
+    for (const [k, v] of Object.entries(stored)) if (keepIds.has(k)) next[k] = v;
+    next[id] = cook;
+    await this.setStoreValue('cook', next).catch(this.error);
+    return cook;
+  }
+
+  _persons() {
+    const p = Number(this.getStoreValue('cookPersons'));
+    return p >= 1 && p <= 12 ? p : 2;
+  }
+
+  /** Gegevens voor de Koken-widget */
+  getCookData() {
+    const s = this.summary;
+    if (!s) return { loading: true };
+    const box = this._cookBox();
+    const today = this._today();
+    const plan = box ? (this._plan()[box.week] || {}) : {};
+    const t = this.tonight(today);
+    return {
+      today,
+      box: box ? { week: box.week, weekNo: box.weekNo, long: box.long, skipped: box.skipped } : null,
+      days: this._cookDays(box),
+      recipes: box ? (box.recipes || []).map((r) => ({
+        id: r.id, name: r.name, image: r.image, minutes: r.minutes, quantity: r.quantity, plan: plan[r.id] || {},
+      })) : [],
+      tonight: t ? { id: t.recipe.id, turn: t.turn } : null,
+      persons: this._persons(),
+      timer: this._cookTimerInfo(),
+    };
+  }
+
+  async getCookRecipe(id) {
+    const cook = await this._cookRecipe(id);
+    const persons = this._persons();
+    return { ...cook, persons, amounts: amountsFor(cook, persons) };
+  }
+
+  async setPersons(n) {
+    const p = Math.max(1, Math.min(12, Math.round(Number(n) || 2)));
+    await this.setStoreValue('cookPersons', p);
+    return p;
+  }
+
+  cookingStarted(recipeName) {
+    const t = this.tonight();
+    this._trigger('cooking_started', { recipe: String(recipeName || (t && t.recipe.name) || ''), turn: t ? t.turn : 1 });
+    return true;
+  }
+
+  readStep({ recipe, step, text }) {
+    this._trigger('read_step', { recipe: String(recipe || ''), step: Number(step) || 0, text: String(text || '') });
+    return true;
+  }
+
+  /* kookwekker: loopt in de app, dus ook als het scherm uit gaat */
+
+  _cookTimerInfo() {
+    const t = this.getStoreValue('cookTimer');
+    if (!t || !t.end) return null;
+    const left = Math.round((t.end - Date.now()) / 1000);
+    if (left <= 0) return null;
+    return { ...t, left };
+  }
+
+  _restoreCookTimer() {
+    const t = this.getStoreValue('cookTimer');
+    if (!t || !t.end) return;
+    const left = t.end - Date.now();
+    if (left <= 0) {
+      // Afgelopen terwijl de app uit stond: nog melden als het net was
+      if (left > -10 * 60 * 1000) this._cookTimerDone(t).catch(this.error);
+      else this.setStoreValue('cookTimer', null).catch(this.error);
+      return;
+    }
+    this.cookTimeout = this.homey.setTimeout(() => this._cookTimerDone(t).catch(this.error), left);
+  }
+
+  async startCookTimer({ minutes, recipe, step }) {
+    const m = Math.max(1, Math.min(240, Math.round(Number(minutes) || 0)));
+    if (this.cookTimeout) this.homey.clearTimeout(this.cookTimeout);
+    const t = {
+      end: Date.now() + m * 60 * 1000, minutes: m, recipe: String(recipe || ''), step: Number(step) || 0,
+    };
+    await this.setStoreValue('cookTimer', t);
+    this.cookTimeout = this.homey.setTimeout(() => this._cookTimerDone(t).catch(this.error), m * 60 * 1000);
+    this._trigger('cook_timer_started', { minutes: m, recipe: t.recipe, step: t.step });
+    this.homey.api.realtime('cooktimer', { state: 'started', ...t }).catch(() => {});
+    return true;
+  }
+
+  async stopCookTimer() {
+    if (this.cookTimeout) this.homey.clearTimeout(this.cookTimeout);
+    this.cookTimeout = null;
+    await this.setStoreValue('cookTimer', null);
+    this.homey.api.realtime('cooktimer', { state: 'stopped' }).catch(() => {});
+    return true;
+  }
+
+  isCookTimerRunning() { return !!this._cookTimerInfo(); }
+
+  async _cookTimerDone(t) {
+    this.cookTimeout = null;
+    await this.setStoreValue('cookTimer', null).catch(this.error);
+    this._trigger('cook_timer_done', { minutes: t.minutes, recipe: t.recipe, step: t.step });
+    this.homey.api.realtime('cooktimer', { state: 'done', ...t }).catch(() => {});
+    if (this.getSetting('cook_notify') !== false) {
+      const where = t.step ? ` (stap ${t.step}${t.recipe ? ` van ${t.recipe}` : ''})` : (t.recipe ? ` (${t.recipe})` : '');
+      await this.homey.notifications.createNotification({ excerpt: `⏱ Kookwekker van ${t.minutes} min is klaar${where}` }).catch(this.error);
+    }
+  }
+
+  /* herinnering om op tijd te beginnen */
+
+  _eatMinutes() {
+    const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(this.getSetting('eat_time') || '18:00').trim());
+    if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return 18 * 60;
+    return Number(m[1]) * 60 + Number(m[2]);
+  }
+
+  async _cookReminder(today, minutes) {
+    if (!this.getSetting('cook_remind')) return;
+    const t = this.tonight(today);
+    if (!t) return;
+    const cookTime = Number(t.recipe.minutes) || 30;
+    const eat = this._eatMinutes();
+    const start = eat - cookTime;
+    if (minutes < start || minutes > start + 5) return;
+    const fired = this._fired();
+    if (fired.cook === today) return;
+    await this._setFired({ cook: today });
+    const hm = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+    this._trigger('start_cooking', { recipe: t.recipe.name, minutes: cookTime, eat_time: hm(eat), turn: t.turn });
+    await this.homey.notifications.createNotification({
+      excerpt: `🍳 Tijd om te beginnen: ${t.recipe.name} (${cookTime} min), dan eet je om ${hm(eat)}`,
+    }).catch(this.error);
+  }
+
   /** Voor de instellingenpagina: ruwe gegevens zonder persoonlijke velden */
   async diagnose() {
     if (!this.lastRaw) await this.poll(true).catch(() => {});
@@ -649,6 +868,7 @@ class FreshBoxDevice extends Homey.Device {
   async onDeleted() { this.onUninit(); }
 
   async onUninit() {
+    if (this.cookTimeout) this.homey.clearTimeout(this.cookTimeout);
     if (this.tick) this.homey.clearInterval(this.tick);
     if (this.pollTimer) this.homey.clearTimeout(this.pollTimer);
   }
