@@ -64,6 +64,15 @@
   .bar { margin: 8px 12px 0; background: var(--coral); color: #2E0E04; border-radius: 12px; padding: 9px 12px; font-size: 14px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
   .bar button { border: 0; background: rgba(0,0,0,.12); font: inherit; font-size: 12px; font-weight: 800; border-radius: 9px; padding: 5px 9px; cursor: pointer; }
   .busy { opacity: .55; pointer-events: none; }
+  .w { position: relative; }
+  .arrows { position: absolute; right: 8px; bottom: 76px; display: none; flex-direction: column; gap: 8px; z-index: 5; }
+  .arrows button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--g); color: #fff; font-size: 15px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .w.list .arrows { bottom: 14px; }
+  .w.list.scrolly .rc { margin-right: 46px; }
+  .arrows button:disabled { background: #D5DADD; color: #fff; box-shadow: none; }
+  .scrolly .txt, .scrolly .ing { padding-right: 58px; } .scrolly .need { margin-right: 58px; }
+  .body { scrollbar-width: none; } .body::-webkit-scrollbar { display: none; }
+  .flash { position: absolute; left: 12px; right: 12px; bottom: 80px; background: var(--ink); color: #fff; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 700; text-align: center; z-index: 6; }
 </style>
 </head>
 <body>
@@ -120,34 +129,28 @@
   }
 
   /* ---------- ingrediënten in de tekst vet ---------- */
-  function variants(name) {
-    const n = name.toLowerCase().replace(/\(.*?\)/g, '').trim();
-    const out = new Set([n]);
-    const words = n.split(/\s+/);
-    if (words.length > 1 && words[words.length - 1].length >= 4) out.add(words[words.length - 1]);
-    return [...out].filter((v) => v.length >= 2);
-  }
-  function highlight(text, names) {
-    let html = esc(text);
-    const list = [...new Set(names.flatMap(variants))].sort((a, b) => b.length - a.length).map((v) => esc(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    if (!list.length) return html;
-    const re = new RegExp(`(^|[^\\p{L}>])(${list.join('|')})(?=$|[^\\p{L}])`, 'giu');
-    return html.replace(re, (m, pre, word) => `${pre}<b>${word}</b>`);
-  }
-  /** Korte namen in de stap: "kip" voor Kipdijfilet, "ui" voor Rode ui (alleen voor de ingrediënten van deze stap) */
-  function shortNames(text, ings) {
-    const words = (text.toLowerCase().match(/\p{L}+/gu) || []);
-    const out = [];
-    for (const i of ings) {
-      const parts = i.name.toLowerCase().replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean);
-      const last = parts[parts.length - 1];
-      if (last && parts.length > 1 && words.includes(last)) out.push(last);
-      for (const part of parts) {
-        if (part.length < 6) continue;
-        for (const w of words) if (w.length >= 3 && w.length < part.length && part.startsWith(w) && !['met', 'van', 'een', 'het', 'ger'].includes(w)) out.push(w);
-      }
+  /* Ingrediënten herkennen in de tekst: hele woorden ("ui" bij Gele ui, "linzen" bij Rode linzen),
+     het begin van een lang woord ("kip" bij Kipdijfilet) en een deel ervan ("bouillon" bij Groentebouillontablet) */
+  const STOP = new Set(['de', 'het', 'een', 'en', 'of', 'met', 'van', 'in', 'op', 'aan', 'te', 'tot', 'voor', 'je', 'naar', 'smaak', 'extra', 'per', 'stuk', 'stuks']);
+  const nameWords = (name) => name.toLowerCase().replace(/\(.*?\)/g, ' ').match(/\p{L}+/gu) || [];
+  function wordMatches(w, ing) {
+    if (w.length < 2 || STOP.has(w)) return false;
+    for (const part of nameWords(ing.name)) {
+      if (STOP.has(part)) continue;
+      if (part === w) return true;
+      if (w.length >= 3 && part.length >= 6 && part.startsWith(w) && !['ger', 'kok', 'pan'].includes(w)) return true;
+      if (w.length >= 5 && part.length > w.length && part.includes(w)) return true;
+      if (part.length >= 5 && w.length > part.length && w.startsWith(part)) return true; // meervoud: ui -> uien gaat niet, linze -> linzen wel
     }
-    return out;
+    return false;
+  }
+  function highlight(text, ings) {
+    return esc(text).replace(/\p{L}+/gu, (w) => (ings.some((i) => wordMatches(w.toLowerCase(), i)) ? `<b>${w}</b>` : w))
+      .replace(/<\/b>(\s+)<b>/g, '$1'); // "rode ui" als één blok
+  }
+  function matchedIngredients(text, ings) {
+    const words = (text.toLowerCase().match(/\p{L}+/gu) || []);
+    return ings.filter((i) => words.some((w) => wordMatches(w, i)));
   }
   const amount = (id) => {
     const a = cook && cook.amounts && cook.amounts[id];
@@ -157,10 +160,7 @@
   function stepIngredients(s) {
     const byId = Object.fromEntries((cook.ingredients || []).map((i) => [i.id, i]));
     let list = (s.ingredients || []).map((id) => byId[id]).filter(Boolean);
-    if (!list.length) {
-      const low = s.text.toLowerCase();
-      list = (cook.ingredients || []).filter((i) => variants(i.name).some((v) => low.includes(v)));
-    }
+    if (!list.length) list = matchedIngredients(s.text, cook.ingredients || []);
     return list;
   }
 
@@ -187,7 +187,7 @@
         <div class="info"><div class="nm">${esc(r.name)}${tn}</div><div class="mt">${esc(meta)}</div></div>
         <button class="go" data-cook="${esc(r.id)}">Koken</button><div class="days">${days}</div></div>`;
     }).join('');
-    return `<div class="w">${header(k, title)}${timerBar()}
+    return `<div class="w list">${header(k, title)}${timerBar()}
       <div class="leg"><span><b style="background:var(--g)"></b>1e keer</span><span><b style="background:var(--sun)"></b>2e keer</span><span style="margin-left:auto;color:#999">tik op een dag</span></div>
       <div class="body"><div class="cards">${cards}</div></div></div>`;
   }
@@ -210,7 +210,7 @@
     const timer = timerEnd ? '' : (s.minutes ? `<button class="timer" data-x="timer" data-m="${s.minutes}">⏱ Kookwekker ${s.minutes} min</button>` : '');
     return `${s.image ? `<div class="simg" style="background-image:url('${esc(s.image)}')"></div>` : ''}
       <div class="sn"><span class="n">Stap ${step + 1} van ${steps.length}</span><span class="bars">${bars}</span><button class="spk" data-x="read" aria-label="Voorlezen">🔊</button></div>
-      <div class="txt">${highlight(s.text, [...(cook.ingredients || []).map((i) => i.name), ...shortNames(s.text, ings)])}</div>${need}${timer}`;
+      <div class="txt">${highlight(s.text, cook.ingredients || [])}</div>${need}${timer}`;
   }
 
   function cookView() {
@@ -241,7 +241,41 @@
     root().innerHTML = view === 'cook' && data && !data.loading ? cookView() : listView();
     const b = root().querySelector('.body');
     if (b && view === 'list') b.scrollTop = scroll;
+    addArrows();
     wire();
+  }
+
+  /** Dag meteen kleuren, op de achtergrond opslaan; lukt dat niet, dan terug */
+  let saving = Promise.resolve();
+  function toggleDay(id, date) {
+    const r = (data.recipes || []).find((x) => x.id === id);
+    if (!r) return;
+    const before = { ...r.plan };
+    const p = { ...r.plan };
+    if (p.first === date) delete p.first;
+    else if (p.second === date) delete p.second;
+    else if (!p.first) p.first = date;
+    else if (!p.second) p.second = date;
+    else { flash('Dit recept staat al op twee dagen'); return; }
+    r.plan = p;
+    data.tonight = tonightOf(data);
+    render();
+    saving = saving.then(() => act('day', { rid: id, date }).catch((e) => {
+      r.plan = before; data.tonight = tonightOf(data); render(); flash(e.message || 'Opslaan mislukt');
+    }));
+  }
+  function tonightOf(d) {
+    for (const r of d.recipes || []) {
+      if (r.plan.first === d.today) return { id: r.id, turn: 1 };
+      if (r.plan.second === d.today) return { id: r.id, turn: 2 };
+    }
+    return null;
+  }
+  function flash(text) {
+    const el = document.createElement('div');
+    el.className = 'flash'; el.textContent = text;
+    root().firstElementChild.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
   }
 
   function busy(el, p) {
@@ -251,7 +285,7 @@
 
   function wire() {
     const r = root();
-    r.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => busy(b, act('day', { rid: b.dataset.r, date: b.dataset.day }).then(load))));
+    r.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => toggleDay(b.dataset.r, b.dataset.day)));
     r.querySelectorAll('[data-cook]').forEach((b) => b.addEventListener('click', () => openCook(b.dataset.cook)));
     r.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; if (step < 0) step = 0; render(); }));
     r.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => onButton(b)));
@@ -270,7 +304,13 @@
     }
     if (x === 'read') {
       const s = steps[step];
-      if (s) busy(b, act('read', { recipe: cook.name, step: step + 1, text: s.text }));
+      if (s) {
+        b.classList.add('busy');
+        act('read', { recipe: cook.name, step: step + 1, text: s.text })
+          .then((res) => { if (res && res.flows === 0) flash('Maak eerst een flow met de kaart "Stap voorlezen"'); })
+          .catch((e) => flash(e.message || 'Voorlezen mislukt'))
+          .finally(() => b.classList.remove('busy'));
+      }
       return;
     }
     if (x === 'timer') {
@@ -280,6 +320,31 @@
       return;
     }
     if (x === 'tstop') { await busy(b, act('timer_stop').then(() => { setTimer(null); render(); })); }
+  }
+
+  /** Pijltjes om te bladeren: op een tablet kun je in een widget vaak niet scrollen */
+  function addArrows() {
+    const b = root().querySelector('.body');
+    if (!b) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'arrows';
+    wrap.innerHTML = '<button data-s="-1" aria-label="Omhoog">▲</button><button data-s="1" aria-label="Omlaag">▼</button>';
+    b.parentNode.insertBefore(wrap, b.nextSibling);
+    const upd = () => {
+      const max = b.scrollHeight - b.clientHeight;
+      wrap.style.display = max > 4 ? 'flex' : 'none';
+      const w = root().firstElementChild;
+      if (w && w.classList.contains('scrolly') !== max > 4) { w.classList.toggle('scrolly', max > 4); setTimeout(upd, 0); }
+      wrap.children[0].disabled = b.scrollTop <= 2;
+      wrap.children[1].disabled = b.scrollTop >= max - 2;
+    };
+    wrap.querySelectorAll('button').forEach((x) => x.addEventListener('click', () => {
+      b.scrollBy({ top: Number(x.dataset.s) * Math.max(80, b.clientHeight * 0.7), behavior: 'smooth' });
+      setTimeout(upd, 400);
+    }));
+    b.addEventListener('scroll', upd, { passive: true });
+    setTimeout(upd, 50);
+    b.querySelectorAll('img').forEach((im) => im.addEventListener('load', upd));
   }
 
   function scrollTop() { const b = root().querySelector('.body'); if (b) b.scrollTop = 0; }

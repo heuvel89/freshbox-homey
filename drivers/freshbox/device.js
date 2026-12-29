@@ -737,9 +737,15 @@ class FreshBoxDevice extends Homey.Device {
     return true;
   }
 
-  readStep({ recipe, step, text }) {
+  async readStep({ recipe, step, text }) {
+    let flows = null;
+    try {
+      const card = this.homey.flow.getDeviceTriggerCard('read_step');
+      const list = await card.getArgumentValues(this);
+      flows = Array.isArray(list) ? list.length : null;
+    } catch (err) { flows = null; }
     this._trigger('read_step', { recipe: String(recipe || ''), step: Number(step) || 0, text: String(text || '') });
-    return true;
+    return { flows };
   }
 
   /* kookwekker: loopt in de app, dus ook als het scherm uit gaat */
