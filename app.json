@@ -1874,5 +1874,12 @@
       },
       "id": "weeks"
     }
+  },
+  "contributing": {
+    "donate": {
+      "paypal": {
+        "username": "jeroenvandenheuvel"
+      }
+    }
   }
 }

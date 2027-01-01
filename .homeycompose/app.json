@@ -67,5 +67,12 @@
       "path": "/settings"
     }
   },
-  "homeyCommunityTopicId": 163816
+  "homeyCommunityTopicId": 163816,
+  "contributing": {
+    "donate": {
+      "paypal": {
+        "username": "jeroenvandenheuvel"
+      }
+    }
+  }
 }
