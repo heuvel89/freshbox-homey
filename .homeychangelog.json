@@ -1,1 +1,86 @@
-{"0.1.0":{"en":"First version","nl":"Eerste versie"}}
+{
+  "1.0.2": {
+    "en": "First version: your HelloFresh box in Homey.",
+    "nl": "Eerste versie: je HelloFresh-box in Homey."
+  },
+  "1.0.3": {
+    "en": "Log in with e-mail address and password.",
+    "nl": "Inloggen met e-mailadres en wachtwoord."
+  },
+  "1.0.4": {
+    "en": "Log in via the website as a fallback.",
+    "nl": "Inloggen via de website als reserve."
+  },
+  "1.0.5": {
+    "en": "Improved pairing.",
+    "nl": "Koppelen verbeterd."
+  },
+  "1.0.6": {
+    "en": "Fixed a pairing bug.",
+    "nl": "Foutje bij het koppelen opgelost."
+  },
+  "1.0.7": {
+    "en": "Time slot and expected delivery time.",
+    "nl": "Tijdvak en verwachte bezorgtijd."
+  },
+  "1.0.8": {
+    "en": "More reliable login, clearer error messages.",
+    "nl": "Inloggen werkt stabieler, duidelijkere foutmeldingen."
+  },
+  "1.0.9": {
+    "en": "Repairing the device works again.",
+    "nl": "Herstellen van het apparaat werkt weer."
+  },
+  "1.0.10": {
+    "en": "Small login improvements.",
+    "nl": "Kleine verbeteringen aan het inloggen."
+  },
+  "1.0.11": {
+    "en": "Choose your Bring! list, list of what you always have at home, new widgets and tags.",
+    "nl": "Bring!-lijst kiezen, lijst van wat je altijd in huis hebt, nieuwe widgets en zoekwoorden."
+  },
+  "1.0.12": {
+    "en": "New ways to log in.",
+    "nl": "Nieuwe manieren om in te loggen."
+  },
+  "1.0.13": {
+    "en": "Fetching data is more reliable.",
+    "nl": "Gegevens ophalen werkt betrouwbaarder."
+  },
+  "1.0.14": {
+    "en": "Notification and Flow card when your login has expired.",
+    "nl": "Melding en flowkaart als je inlog verlopen is."
+  },
+  "1.0.15": {
+    "en": "Simpler login, items as real Bring! products, tidier settings, less memory.",
+    "nl": "Eenvoudiger inloggen, producten als echt Bring!-product, nettere instellingen, minder geheugen."
+  },
+  "1.0.16": {
+    "en": "New app store text.",
+    "nl": "Nieuwe appwinkeltekst."
+  },
+  "1.0.17": {
+    "en": "Link with the new Bring! app.",
+    "nl": "Koppeling met de nieuwe Bring!-app."
+  },
+  "1.0.18": {
+    "en": "New images and icons, shorter description, settings also in English.",
+    "nl": "Nieuwe afbeeldingen en icoontjes, kortere beschrijving, instellingen ook in het Engels."
+  },
+  "1.0.19": {
+    "en": "New Cooking widget: plan your recipes over the week and cook step by step, with a kitchen timer.",
+    "nl": "Nieuwe widget Koken: recepten over de week plannen en stap voor stap koken, met kookwekker."
+  },
+  "1.0.20": {
+    "en": "Cooking widget: picking days reacts instantly, arrows to scroll, more ingredients in bold.",
+    "nl": "Widget Koken: dagen kiezen reageert meteen, pijltjes om te bladeren, meer ingrediënten vetgedrukt."
+  },
+  "1.0.21": {
+    "en": "Read aloud with pause and resume, reminder on the day the menu closes, 'Delivered at' once your box has arrived.",
+    "nl": "Voorlezen met pauze en verder, herinnering op de dag dat het menu sluit, 'Bezorgd om' zodra je box er is."
+  },
+  "1.0.22": {
+    "en": "Donate button added.",
+    "nl": "Doneerknop toegevoegd."
+  }
+}
