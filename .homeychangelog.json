@@ -82,5 +82,9 @@
   "1.0.22": {
     "en": "Donate button added.",
     "nl": "Doneerknop toegevoegd."
+  },
+  "1.0.23": {
+    "en": "The app store now shows the history of all updates.",
+    "nl": "In de appwinkel staat nu de geschiedenis van alle updates."
   }
 }
